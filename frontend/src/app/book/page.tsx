@@ -52,15 +52,20 @@ export default function BookPage() {
     if (!slot || !service) return;
     setStatus("booking"); setMsg("");
     try {
-      if (!user) { setMsg("Please sign in as a customer to confirm."); setStatus("idle"); return; }
+      if (!user) { setMsg("Please sign in as a customer to continue."); setStatus("idle"); return; }
       const me = await api.get<{ _id: string }>("/me/customer");
-      const held = await api.post<{ groupId: string; totalPrice: number }>("/bookings/hold", {
+      const held = await api.post<{ groupId: string }>("/bookings/hold", {
         branchId, customerId: me._id,
         items: [{ serviceId, employeeId: slot.employeeId, resourceIds: slot.resourceIds, slotStart: slot.start, slotEnd: slot.end }],
       });
-      await api.post("/payments/intent", { groupId: held.groupId, provider: "stripe" });
-      await api.post(`/payments/dev-confirm/${held.groupId}`, {}); // test-mode payment (prod: Stripe + webhook)
-      setStatus("done"); setMsg(`Booked! ${service.name} on ${date} at ${fmt(slot.start)}. Paid ₹${held.totalPrice}.`);
+      const origin = window.location.origin;
+      // Redirect to hosted Stripe Checkout; the verified webhook confirms the booking server-side.
+      const { url } = await api.post<{ url: string }>("/payments/checkout", {
+        groupId: held.groupId,
+        successUrl: `${origin}/me/?booked=1`,
+        cancelUrl: `${origin}/book/`,
+      });
+      window.location.href = url;
     } catch (e) {
       setStatus("idle"); setMsg((e as Error).message);
     }

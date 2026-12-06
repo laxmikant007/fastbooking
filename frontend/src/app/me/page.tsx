@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,17 @@ export default function CustomerPortal() {
   const router = useRouter();
   const { data, refetch } = useQuery({ queryKey: ["me-appts"], queryFn: () => api.get<Appt[]>("/me/appointments"), enabled: !!user });
 
+  const [justBooked, setJustBooked] = useState(false);
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
+  // Returned from Stripe Checkout — the webhook confirms server-side; poll a moment for it to land.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!new URLSearchParams(window.location.search).get("booked")) return;
+    setJustBooked(true);
+    const timers = [1500, 3500, 6000].map((ms) => setTimeout(() => refetch(), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [refetch]);
+
   if (loading || !user) return <div className="flex min-h-screen items-center justify-center"><Spinner /></div>;
 
   const now = Date.now();
@@ -37,6 +47,12 @@ export default function CustomerPortal() {
           <Button variant="ghost" onClick={() => { logout(); router.push("/login"); }}>Sign out</Button>
         </div>
       </div>
+
+      {justBooked && (
+        <div className="mb-4 rounded-xl border border-acc/40 bg-acc/10 p-4 text-sm text-acc">
+          ✅ Payment successful — your booking is being confirmed. It will appear below in a moment.
+        </div>
+      )}
 
       <Card>
         <h2 className="mb-3 text-lg font-medium">Upcoming</h2>

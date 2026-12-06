@@ -4,6 +4,8 @@ import { PaymentStatus, PaymentType } from "@/constants/enums";
 import { confirm } from "@/services/booking";
 import { ApiError } from "@/utils/apiError";
 import { getProvider, ProviderEvent } from "./index";
+import { createCheckoutSession } from "./stripe";
+import { PaymentProviderName } from "@/constants/enums";
 
 /** Create a payment intent/order for a held reservation group and record a CREATED Payment. */
 export async function createIntentForGroup(args: { groupId: string; provider: string; customerId?: string; type?: PaymentType; currency?: string }) {
@@ -28,6 +30,30 @@ export async function createIntentForGroup(args: { groupId: string; provider: st
   });
 
   return { paymentId: String(payment._id), amount, currency, ...intent };
+}
+
+/** Create a Stripe Checkout session for a held group + a CREATED Payment keyed by the session id. */
+export async function createCheckoutForGroup(args: { groupId: string; successUrl: string; cancelUrl: string; customerId?: string; currency?: string }) {
+  const reservations = await ReservationModel.find({ groupId: args.groupId, expiresAt: { $gt: new Date() } }).lean();
+  if (!reservations.length) throw ApiError.conflict("Reservation expired");
+  const amount = reservations.reduce((s, r) => s + (r.totalPrice ?? 0), 0);
+  const currency = args.currency ?? "INR";
+
+  const session = await createCheckoutSession({ amount, currency, metadata: { groupId: args.groupId }, successUrl: args.successUrl, cancelUrl: args.cancelUrl });
+
+  await PaymentModel.create({
+    businessId: reservations[0].businessId,
+    groupId: args.groupId,
+    customerId: args.customerId ? new Types.ObjectId(args.customerId) : reservations[0].customerId,
+    provider: PaymentProviderName.STRIPE,
+    providerRef: session.id,
+    amount,
+    currency,
+    type: PaymentType.FULL,
+    status: PaymentStatus.CREATED,
+  });
+
+  return { url: session.url, amount, currency };
 }
 
 /**

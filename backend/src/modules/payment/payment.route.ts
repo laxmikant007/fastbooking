@@ -5,7 +5,7 @@ import { validateBody } from "@/middlewares/validate";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { PaymentProviderName, PaymentType } from "@/constants/enums";
-import { createIntentForGroup, processWebhook, handlePaidEvent } from "@/services/payment/service";
+import { createIntentForGroup, createCheckoutForGroup, processWebhook, handlePaidEvent } from "@/services/payment/service";
 import { env } from "@/config/env";
 import { PaymentModel } from "@/models";
 
@@ -24,6 +24,18 @@ paymentRouter.post(
   validateBody(intentSchema),
   asyncHandler(async (req, res) => {
     const result = await createIntentForGroup({ ...req.body, customerId: req.body.customerId });
+    sendResponse(res, result);
+  }),
+);
+
+const checkoutSchema = z.object({ groupId: z.string(), successUrl: z.string().url(), cancelUrl: z.string().url(), customerId: z.string().optional() });
+
+/** POST /api/payments/checkout — hosted Stripe Checkout; booking confirms via the webhook. */
+paymentRouter.post(
+  "/checkout",
+  validateBody(checkoutSchema),
+  asyncHandler(async (req, res) => {
+    const result = await createCheckoutForGroup(req.body);
     sendResponse(res, result);
   }),
 );
