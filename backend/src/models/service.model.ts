@@ -22,6 +22,7 @@ const serviceSchema = new Schema(
     businessId: { type: Schema.Types.ObjectId, ref: "Business", required: true, index: true },
     categoryId: { type: Schema.Types.ObjectId, ref: "ServiceCategory" },
     name: { type: String, required: true },
+    photoUrl: { type: String }, // room photo
     basePrice: { type: Number, required: true },
     durationMin: { type: Number, required: true },
     prepTimeMin: { type: Number, default: 0 },

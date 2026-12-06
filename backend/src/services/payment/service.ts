@@ -1,11 +1,45 @@
 import { Types } from "mongoose";
-import { PaymentModel, ProcessedWebhookModel, ReservationModel } from "@/models";
+import { PaymentModel, ProcessedWebhookModel, ReservationModel, AppointmentModel } from "@/models";
 import { PaymentStatus, PaymentType } from "@/constants/enums";
 import { confirm } from "@/services/booking";
+import { sendEmail } from "@/services/email";
+import { logger } from "@/utils/logger";
 import { ApiError } from "@/utils/apiError";
 import { getProvider, ProviderEvent } from "./index";
 import { createCheckoutSession } from "./stripe";
 import { PaymentProviderName } from "@/constants/enums";
+
+/** Email the guest a booking confirmation + receipt once their payment is verified. */
+export async function sendBookingConfirmation(groupId: string): Promise<boolean> {
+  const appts = await AppointmentModel.find({ groupId })
+    .populate<{ customerId: { name?: string; email?: string } | null }>({ path: "customerId", select: "name email" })
+    .populate<{ businessId: { name?: string } | null }>({ path: "businessId", select: "name" })
+    .populate<{ branchId: { name?: string } | null }>({ path: "branchId", select: "name" })
+    .lean();
+  const a = appts[0];
+  const to = a?.customerId?.email;
+  if (!to) return false;
+
+  const hotel = a.businessId?.name ?? "Your hotel";
+  const property = a.branchId?.name ?? "";
+  const rooms = appts.flatMap((x) => (x.services ?? []).map((s) => s.name)).filter(Boolean).join(", ") || "Room";
+  const total = appts.reduce((sum, x) => sum + (x.totalPrice ?? 0), 0);
+  const checkIn = new Date(a.start).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const row = (k: string, v: string) => `<tr><td style="padding:6px 0;color:#737a75">${k}</td><td style="padding:6px 0;text-align:right;color:#171a18;font-weight:600">${v}</td></tr>`;
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:auto;color:#171a18">
+      <h2 style="color:#1769f5;margin:0 0 4px">Booking confirmed ✅</h2>
+      <p style="color:#737a75;margin:0 0 16px">Thanks ${a.customerId?.name ?? "there"} — your stay is booked and paid.</p>
+      <div style="border:1px solid #e6e8e6;border-radius:12px;padding:16px">
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          ${row("Hotel", hotel)}${property ? row("Property", property) : ""}${row("Room", rooms)}${row("Check-in", checkIn)}
+          <tr><td style="padding:10px 0 0;border-top:1px solid #e6e8e6;color:#737a75">Amount paid</td><td style="padding:10px 0 0;border-top:1px solid #e6e8e6;text-align:right;font-weight:700">₹${total}</td></tr>
+        </table>
+      </div>
+      <p style="color:#9aa09a;font-size:12px;margin-top:16px">Receipt for booking group ${groupId}. See all your stays under "My bookings".</p>
+    </div>`;
+  return sendEmail(to, `Booking confirmed · ${hotel}`, html);
+}
 
 /** Create a payment intent/order for a held reservation group and record a CREATED Payment. */
 export async function createIntentForGroup(args: { groupId: string; provider: string; customerId?: string; type?: PaymentType; currency?: string }) {
@@ -83,6 +117,8 @@ export async function handlePaidEvent(provider: string, event: ProviderEvent): P
       payment.appointmentId = appts[0]._id;
       await payment.save();
     }
+    // Fire-and-forget confirmation email — a send failure must never break webhook idempotency.
+    await sendBookingConfirmation(groupId).catch((err) => logger.error({ err }, "booking confirmation email failed"));
   }
   return { status: "processed" };
 }

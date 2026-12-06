@@ -5,6 +5,7 @@ const businessSchema = new Schema(
     name: { type: String, required: true, trim: true },
     ownerId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     contactEmail: { type: String },
+    photoUrl: { type: String }, // hotel cover image
     contactPhone: { type: String },
     isActive: { type: Boolean, default: true },
     settings: {

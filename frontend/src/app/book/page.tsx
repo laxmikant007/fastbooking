@@ -7,8 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { Button, Card, Select, Spinner } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 
-interface Named { _id: string; name: string }
-interface Service { _id: string; name: string; basePrice: number; durationMin: number }
+interface Named { _id: string; name: string; photoUrl?: string }
+interface Service { _id: string; name: string; basePrice: number; durationMin: number; photoUrl?: string }
 interface Slot { start: string; end: string; employeeId: string; resourceIds: string[] }
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -50,6 +50,7 @@ export default function BookPage() {
   }, [branchId]);
 
   const service = useMemo(() => services.find((s) => s._id === serviceId), [services, serviceId]);
+  const business = useMemo(() => businesses.find((b) => b._id === businessId), [businesses, businessId]);
 
   // Prefill from the homepage search (?business=&branch=&service=&date=), then auto-find.
   const prefill = useRef<null | { branch: string; service: string }>(null);
@@ -125,6 +126,13 @@ export default function BookPage() {
       <div className="mx-auto max-w-2xl px-6">
         <h1 className="font-serif text-[30px] font-normal tracking-tight text-coal">Book a room</h1>
         <p className="mb-5 mt-1 text-[14px] text-ash">Choose a hotel, property, room and check-in time.</p>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {business?.photoUrl && (
+        <div className="mb-5 overflow-hidden rounded-2xl border border-hair">
+          <img src={business.photoUrl} alt={business.name} className="h-44 w-full object-cover" />
+          <div className="bg-white px-4 py-3 text-[15px] font-semibold text-coal">{business.name}</div>
+        </div>
+      )}
       <Card className="space-y-4 p-6">
         <Select label="Hotel" value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
           <option value="">Select a hotel…</option>
@@ -169,6 +177,8 @@ export default function BookPage() {
 
         {slot && (
           <div className="rounded-xl border border-line bg-ink-700/50 p-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {service?.photoUrl && <img src={service.photoUrl} alt={service.name} className="mb-3 h-32 w-full rounded-lg object-cover" />}
             <div className="text-sm text-mute">Review</div>
             <div className="mt-1 font-medium">{service?.name} · {date} · check-in {fmt(slot.start)}</div>
             <div className="mt-1 text-sm text-mute">Total ₹{service?.basePrice}/night · booking as {user.name || user.email}</div>

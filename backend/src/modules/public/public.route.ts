@@ -8,7 +8,7 @@ import { ApiError } from "@/utils/apiError";
 const router = Router();
 
 router.get("/businesses", asyncHandler(async (_req, res) => {
-  const businesses = await BusinessModel.find({ isActive: true }).select("name").lean();
+  const businesses = await BusinessModel.find({ isActive: true }).select("name photoUrl").lean();
   sendResponse(res, businesses);
 }));
 
@@ -24,7 +24,7 @@ router.get("/branches/:id/services", asyncHandler(async (req, res) => {
     businessId: branch.businessId,
     isActive: true,
     $or: [{ availableBranchIds: { $size: 0 } }, { availableBranchIds: branch._id }],
-  }).select("name basePrice durationMin categoryId").lean();
+  }).select("name basePrice durationMin categoryId photoUrl").lean();
   sendResponse(res, { businessId: branch.businessId, services });
 }));
 

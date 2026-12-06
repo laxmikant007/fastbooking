@@ -17,15 +17,27 @@ export async function getDashboard(req: Request, opts: { from?: Date; to?: Date;
     AppointmentModel.countDocuments({ ...dated, status: AppointmentStatus.CANCELLED }),
     AppointmentModel.aggregate([{ $match: dated }, { $group: { _id: null, revenue: { $sum: "$amountPaid" } } }]),
     AppointmentModel.countDocuments({ ...apptScope, $expr: { $gt: ["$totalPrice", "$amountPaid"] }, status: { $ne: AppointmentStatus.CANCELLED } }),
-    AppointmentModel.find({ ...apptScope, start: { $gte: new Date() }, status: AppointmentStatus.CONFIRMED }).sort({ start: 1 }).limit(10).lean(),
+    AppointmentModel.find({ ...apptScope, start: { $gte: new Date() }, status: AppointmentStatus.CONFIRMED })
+      .sort({ start: 1 }).limit(10)
+      .populate<{ customerId: { name?: string; email?: string } | null }>({ path: "customerId", select: "name email" })
+      .lean(),
   ]);
+
+  const upcomingAppointments = upcoming.map((a) => ({
+    _id: a._id,
+    start: a.start,
+    status: a.status,
+    totalPrice: a.totalPrice,
+    customerName: a.customerId?.name ?? null,
+    customerEmail: a.customerId?.email ?? null,
+  }));
 
   return {
     branches, customers,
     appointments: total, completed, cancelled,
     revenue: revenueAgg[0]?.revenue ?? 0,
     pendingPayments,
-    upcomingAppointments: upcoming,
+    upcomingAppointments,
   };
 }
 

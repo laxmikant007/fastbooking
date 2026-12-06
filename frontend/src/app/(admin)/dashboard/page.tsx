@@ -13,7 +13,7 @@ import { DashboardSkeleton } from "@/components/skeleton";
 interface Dashboard {
   branches: number; customers: number; appointments: number; completed: number; cancelled: number;
   revenue: number; pendingPayments: number;
-  upcomingAppointments: { _id: string; start: string; status: string; totalPrice: number }[];
+  upcomingAppointments: { _id: string; start: string; status: string; totalPrice: number; customerName?: string | null; customerEmail?: string | null }[];
 }
 interface Trends {
   days: number;
@@ -130,15 +130,25 @@ export default function DashboardPage() {
       </div>
 
       <Card className="p-6">
-        <h2 className="mb-3 text-[15px] font-semibold text-coal">Upcoming appointments</h2>
-        {!d?.upcomingAppointments?.length && <p className="text-[14px] text-ash">No upcoming appointments.</p>}
+        <h2 className="mb-3 text-[15px] font-semibold text-coal">Upcoming bookings</h2>
+        {!d?.upcomingAppointments?.length && <p className="text-[14px] text-ash">No upcoming bookings.</p>}
         <div className="divide-y divide-hair">
-          {d?.upcomingAppointments?.map((a) => (
-            <div key={a._id} className="flex items-center justify-between py-3 text-[14px]">
-              <span className="text-coal">{new Date(a.start).toLocaleString()}</span>
-              <span className="flex items-center gap-3"><span className="tabular-nums text-ash">₹{a.totalPrice}</span><StatusPill status={a.status} /></span>
-            </div>
-          ))}
+          {d?.upcomingAppointments?.map((a) => {
+            const guest = a.customerName || a.customerEmail || "Guest";
+            const initials = guest.slice(0, 2).toUpperCase();
+            return (
+              <div key={a._id} className="flex items-center justify-between py-3 text-[14px]">
+                <span className="flex items-center gap-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand">{initials}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-coal">{guest}</span>
+                    <span className="block text-[12px] text-ash">{new Date(a.start).toLocaleString()}</span>
+                  </span>
+                </span>
+                <span className="flex items-center gap-3"><span className="tabular-nums text-ash">₹{a.totalPrice}</span><StatusPill status={a.status} /></span>
+              </div>
+            );
+          })}
         </div>
       </Card>
     </div>

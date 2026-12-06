@@ -41,7 +41,7 @@ export default function CustomerPortal() {
       <Link href="/" className="mb-7 inline-block"><Logo className="h-7" /></Link>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">My appointments</h1>
+          <h1 className="text-2xl font-semibold">My bookings</h1>
           <p className="text-sm text-mute">{user.name || user.email}</p>
         </div>
         <div className="flex gap-2">
@@ -58,12 +58,12 @@ export default function CustomerPortal() {
 
       <Card>
         <h2 className="mb-3 text-lg font-medium">Upcoming</h2>
-        {!upcoming.length && <p className="text-sm text-mute">No upcoming appointments. <Link href="/book" className="text-acc">Book one →</Link></p>}
+        {!upcoming.length && <p className="text-sm text-mute">No upcoming stays. <Link href="/book" className="text-acc">Book a room →</Link></p>}
         <div className="divide-y divide-line">
           {upcoming.map((a) => (
             <div key={a._id} className="flex items-center justify-between py-3 text-sm">
               <div>
-                <div className="font-medium">{a.services.map((s) => s.name).join(", ") || "Appointment"}</div>
+                <div className="font-medium">{a.services.map((s) => s.name).join(", ") || "Room"}</div>
                 <div className="text-mute">{new Date(a.start).toLocaleString()} · ₹{a.totalPrice}</div>
               </div>
               <div className="flex items-center gap-3">
@@ -77,11 +77,11 @@ export default function CustomerPortal() {
 
       <Card className="mt-4">
         <h2 className="mb-3 text-lg font-medium">History</h2>
-        {!past.length && <p className="text-sm text-mute">No past appointments.</p>}
+        {!past.length && <p className="text-sm text-mute">No past stays.</p>}
         <div className="divide-y divide-line">
           {past.slice(0, 20).map((a) => (
             <div key={a._id} className="flex items-center justify-between py-2 text-sm">
-              <span className="text-mute">{new Date(a.start).toLocaleDateString()} · {a.services.map((s) => s.name).join(", ")}</span>
+              <span className="text-mute">{new Date(a.start).toLocaleDateString()} · {a.services.map((s) => s.name).join(", ")} · ₹{a.totalPrice}</span>
               <StatusPill status={a.status} />
             </div>
           ))}

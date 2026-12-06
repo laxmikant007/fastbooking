@@ -22,11 +22,19 @@ export const SUPER_ADMIN = { name: "Laxmikant", email: "admin@fastbooking.com", 
 const RESOURCE_TYPES = Object.values(ResourceType);
 const STATUSES = [AppointmentStatus.COMPLETED, AppointmentStatus.CONFIRMED, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW, AppointmentStatus.PENDING];
 
-/** Three hotels, each with real-looking property locations. */
+const IMG = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1000&q=70`;
+
+/** Three hotels, each with real-looking property locations + a cover photo. */
 const HOTELS = [
-  { name: "Hotel Sunrise", slug: "sunrise", locations: ["MG Road", "Whitefield", "Airport Road", "Indiranagar"] },
-  { name: "Hotel Avenue", slug: "avenue", locations: ["Marine Drive", "Bandra", "Andheri"] },
-  { name: "Hotel Grand Mirage", slug: "mirage", locations: ["Calangute", "Candolim", "Panjim"] },
+  { name: "Hotel Sunrise", slug: "sunrise", photo: IMG("1566073771259-6a8506099945"), locations: ["MG Road", "Whitefield", "Airport Road", "Indiranagar"] },
+  { name: "Hotel Avenue", slug: "avenue", photo: IMG("1551882547-ff40c63fe5fa"), locations: ["Marine Drive", "Bandra", "Andheri"] },
+  { name: "Hotel Grand Mirage", slug: "mirage", photo: IMG("1520250497591-112f2f40a3f4"), locations: ["Calangute", "Candolim", "Panjim"] },
+];
+
+/** Room photos cycled across the generated room list. */
+const ROOM_PHOTOS = [
+  IMG("1611892440504-42a792e24d32"), IMG("1631049307264-da0ec9d70304"), IMG("1618773928121-c32242e63f39"),
+  IMG("1582719478250-c89cae4dc85b"), IMG("1566665797739-1674de7a421a"), IMG("1595576508898-0ad5c879a061"),
 ];
 
 /** Room categories (nightly tariff in ₹) composed with a view to make a realistic room list. */
@@ -80,7 +88,7 @@ export async function seedDemo(): Promise<SeedSummary> {
   for (let b = 0; b < HOTELS.length; b++) {
     const hotel = HOTELS[b];
     const owner = await UserModel.create({ name: `${fullName(r)} (Owner)`, email: `owner@${hotel.slug}.fastbooking.test`, passwordHash: pwd, role: Role.BUSINESS_OWNER });
-    const business = await BusinessModel.create({ name: hotel.name, ownerId: owner._id, settings: { cancellationWindowHours: 24, cancellationFeePercent: 50, rescheduleWindowHours: 12 } });
+    const business = await BusinessModel.create({ name: hotel.name, ownerId: owner._id, photoUrl: hotel.photo, settings: { cancellationWindowHours: 24, cancellationFeePercent: 50, rescheduleWindowHours: 12 } });
     await UserModel.updateOne({ _id: owner._id }, { businessId: business._id });
     if (b === 0) logins["BUSINESS_OWNER"] = owner.email;
 
@@ -104,7 +112,7 @@ export async function seedDemo(): Promise<SeedSummary> {
       const roomName = `${base.name} · ${view}`;
       const price = base.price + Math.floor(r() * 400);
       const svc = await ServiceModel.create({
-        businessId: business._id, categoryId: cat._id, name: roomName,
+        businessId: business._id, categoryId: cat._id, name: roomName, photoUrl: ROOM_PHOTOS[s % ROOM_PHOTOS.length],
         basePrice: price, durationMin: 60, prepTimeMin: 0, cleanupTimeMin: 0, requiredResourceTypes: [],
       });
       services.push({ id: svc._id, biz: business._id, name: roomName, price, duration: 60 });
