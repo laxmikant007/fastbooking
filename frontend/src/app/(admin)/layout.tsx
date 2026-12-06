@@ -30,7 +30,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (loading || !user) return <div className="flex min-h-screen items-center justify-center bg-mist"><Spinner /></div>;
 
-  const title = NAV.find((n) => n.href === pathname)?.label ?? "Overview";
+  const path = (pathname || "/").replace(/\/+$/, "") || "/"; // trailing-slash safe
+  const title = NAV.find((n) => n.href === path)?.label ?? "Overview";
   const initials = (user.name || user.email || "U").slice(0, 2).toUpperCase();
 
   const SidebarInner = (
@@ -42,7 +43,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="px-3 pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ash">Workspace</div>
         <nav className="space-y-0.5">
           {NAV.map((n) => {
-            const active = pathname === n.href;
+            const active = path === n.href;
             return (
               <Link key={n.href} href={n.href}
                 className={clsx("flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition",

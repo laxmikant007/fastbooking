@@ -40,21 +40,21 @@ export function Donut({ segments, size = 148, thickness = 18, center }: {
   );
 }
 
-/** A minimal vertical bar chart. */
-export function Bars({ data, height = 160, color = "#1463E8" }: {
+/** A minimal vertical bar chart (pixel heights so bars render reliably). */
+export function Bars({ data, height = 180, color = "#1463E8" }: {
   data: { label: string; value: number }[]; height?: number; color?: string;
 }) {
   const max = Math.max(1, ...data.map((d) => d.value));
+  const barMax = height - 28; // leave room for the label row
   return (
-    <div className="flex items-end gap-2" style={{ height }}>
+    <div className="flex items-end gap-3" style={{ height }}>
       {data.map((d) => (
-        <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-          <div className="flex w-full flex-1 items-end">
-            <div className="group relative w-full rounded-t-md transition-all" style={{ height: `${(d.value / max) * 100}%`, background: color, minHeight: 2 }}>
-              <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-coal px-1.5 py-0.5 text-[10px] text-white opacity-0 transition group-hover:opacity-100">{d.value}</span>
-            </div>
+        <div key={d.label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2" style={{ height }}>
+          <div className="group relative w-full max-w-[64px] rounded-t-md transition-all"
+            style={{ height: Math.max(3, (d.value / max) * barMax), background: color }}>
+            <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-coal px-1.5 py-0.5 text-[10px] text-white opacity-0 transition group-hover:opacity-100">{d.value.toLocaleString()}</span>
           </div>
-          <span className="truncate text-[10.5px] text-ash">{d.label}</span>
+          <span className="w-full truncate text-center text-[10.5px] text-ash">{d.label}</span>
         </div>
       ))}
     </div>
