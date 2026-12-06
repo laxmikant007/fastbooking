@@ -4,6 +4,9 @@ A multi-tenant SaaS for businesses that run across many branches (salons, clinic
 service): manage branches, services, staff, resources, availability, bookings, payments, memberships,
 and a **public booking portal** for customers — in real time, with correctness under concurrency.
 
+> **Live:** app → https://fastbooking.laxmikant.space · API/Swagger → https://fastbooking-api.laxmikant.space/api/docs
+> CI/CD: every push to `main` runs the test suite then auto-deploys the backend (GitHub Actions → hermes-1).
+
 Built for the Rockfort IT Round-1 assignment. **Backend:** Node.js + Express + TypeScript + MongoDB +
 Redis + Socket.IO. **Frontend:** Next.js 14 + TypeScript. **Payments:** Stripe + Razorpay (test mode).
 
