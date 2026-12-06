@@ -166,10 +166,16 @@ Next.js → Express API via TanStack Query; `socket.io-client` for live updates.
 ## 12. Infra / CI-CD / deploy
 - **Every push → GitHub Actions** (`ci.yml`): typecheck + lint + tests + build backend Docker image; red
   fails the pipeline.
-- **Backend** → Docker on the Oracle server; pino JSON logs to stdout (`docker logs -f`).
-- **Frontend** → Cloudflare Pages (git-integrated auto-deploy; `@cloudflare/next-on-pages`).
-- Deploy steps authored but **gated on creds the user provides** (Oracle SSH, Stripe, Razorpay) — the
-  only external blockers.
+- **Backend** → Docker on the Oracle server at **`fastbooking-api.laxmikant.online`**; pino JSON logs to
+  stdout (`docker logs -f`). TLS via Cloudflare proxy / origin cert.
+- **Frontend** → Cloudflare Pages at **`fastbooking.laxmikant.space`** (`@cloudflare/next-on-pages`).
+- **Email** → **Resend** (booking confirmations, reminders) from `laxmikant.space`; other notifications
+  in-app + simulated. Behind a `notify` interface so it's swappable/mockable in tests.
+- **DNS** (both domains on Cloudflare account `84a8…4415`): records added **only with explicit user
+  approval** — Claude hands over exact records or drives the user's logged-in Cloudflare tab on request.
+  Never open a logged-out browser profile.
+- Deploy steps authored but **gated on creds the user provides** (Oracle SSH, Stripe, Razorpay, Resend
+  key) — the only external blockers.
 
 ## 13. Deliverables
 Public repo w/ incremental commits · README (<10-command setup, 6 role logins, architecture overview,
