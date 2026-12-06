@@ -8,6 +8,7 @@ import { env } from "@/config/env";
 import { withLocks, slotKey } from "@/utils/lock";
 import { ApiError } from "@/utils/apiError";
 import { emitAppointment } from "@/sockets";
+import { notifyOnCancel } from "@/services/waitlist";
 
 const LOCK_TTL_MS = 5_000;
 
@@ -149,6 +150,8 @@ export async function cancel(appointmentId: string) {
   appt.status = AppointmentStatus.CANCELLED;
   await appt.save();
   emitAppointment("cancelled", appt);
+  // Offer the freed slot to the first waiting customer for any of its services.
+  await notifyOnCancel(appt.branchId, appt.services.map((s) => s.serviceId));
   return { cancelled: true, feeCharged, appointment: appt };
 }
 
