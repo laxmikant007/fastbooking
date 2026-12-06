@@ -7,7 +7,7 @@ Self-contained Docker stack, co-hosted on the existing Oracle ARM box without af
   (built ARM-native), `fastbooking-cloudflared` (tunnel).
 - Everything on the `fastbooking-net` network, memory-capped, loopback-bound. **No open ports, no OCI
   load balancer** → no new bill and no change to the shared firewall.
-- Public URL `https://fastbooking-api.laxmikant.online` via Cloudflare Tunnel.
+- Public URL `https://fastbooking-api.laxmikant.space` via Cloudflare Tunnel.
 
 ## One-time setup on the server (`~/fastbooking`)
 ```bash
@@ -20,7 +20,7 @@ docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --
 
 ## Cloudflare Tunnel (remotely-managed)
 1. Cloudflare **Zero Trust → Networks → Tunnels → Create tunnel → Cloudflared** → copy the **token**.
-2. Add a **Public Hostname**: `fastbooking-api.laxmikant.online` → `http://fastbooking-api:5000`.
+2. Add a **Public Hostname**: `fastbooking-api.laxmikant.space` → `http://fastbooking-api:5000`.
    (Cloudflare creates the proxied DNS record automatically.)
 3. Put the token in `deploy/.env` as `CF_TUNNEL_TOKEN=…` and `docker compose … up -d cloudflared`.
 

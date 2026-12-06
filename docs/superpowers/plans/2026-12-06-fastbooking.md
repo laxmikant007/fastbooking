@@ -122,4 +122,4 @@
 
 ### Task 16 (gated on creds): Deploy
 **Files:** `.github/workflows/deploy.yml`, Oracle compose, CF Pages config.
-- [ ] When user provides Oracle SSH + Stripe/Razorpay/Resend keys + DNS approval: deploy backend Docker to `fastbooking-api.laxmikant.online`, frontend to Cloudflare Pages `fastbooking.laxmikant.space`; verify health + a live booking. DNS records added only with explicit user approval.
+- [ ] When user provides Oracle SSH + Stripe/Razorpay/Resend keys + DNS approval: deploy backend Docker to `fastbooking-api.laxmikant.space`, frontend to Cloudflare Pages `fastbooking.laxmikant.space`; verify health + a live booking. DNS records added only with explicit user approval.

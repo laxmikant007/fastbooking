@@ -127,5 +127,5 @@ the only path that confirms a booking.
 ## Deploy
 
 Frontend → Cloudflare Pages (`fastbooking.laxmikant.space`). Backend → Docker on a VM
-(`fastbooking-api.laxmikant.online`); pino logs to stdout (`docker logs -f`). CI runs typecheck + tests
+(`fastbooking-api.laxmikant.space`); pino logs to stdout (`docker logs -f`). CI runs typecheck + tests
 + docker build on every push (`.github/workflows/ci.yml`).

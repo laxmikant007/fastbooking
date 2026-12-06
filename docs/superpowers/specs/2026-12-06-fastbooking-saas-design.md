@@ -166,7 +166,7 @@ Next.js → Express API via TanStack Query; `socket.io-client` for live updates.
 ## 12. Infra / CI-CD / deploy
 - **Every push → GitHub Actions** (`ci.yml`): typecheck + lint + tests + build backend Docker image; red
   fails the pipeline.
-- **Backend** → Docker on the Oracle server at **`fastbooking-api.laxmikant.online`**; pino JSON logs to
+- **Backend** → Docker on the Oracle server at **`fastbooking-api.laxmikant.space`**; pino JSON logs to
   stdout (`docker logs -f`). TLS via Cloudflare proxy / origin cert.
 - **Frontend** → Cloudflare Pages at **`fastbooking.laxmikant.space`** (`@cloudflare/next-on-pages`).
 - **Email** → **Resend** (booking confirmations, reminders) from `laxmikant.space`; other notifications
