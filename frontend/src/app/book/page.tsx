@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -38,6 +38,38 @@ export default function BookPage() {
   }, [branchId]);
 
   const service = useMemo(() => services.find((s) => s._id === serviceId), [services, serviceId]);
+
+  // Prefill from the homepage booking search (?business=&branch=&service=&date=), then auto-find.
+  const prefill = useRef<null | { branch: string; service: string }>(null);
+  const autoFind = useRef(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const p = new URLSearchParams(window.location.search);
+    const biz = p.get("business");
+    if (!biz) return;
+    prefill.current = { branch: p.get("branch") || "", service: p.get("service") || "" };
+    if (p.get("date")) setDate(p.get("date")!);
+    setBusinessId(biz);
+  }, []);
+  useEffect(() => {
+    const pf = prefill.current;
+    if (pf?.branch && branches.some((b) => b._id === pf.branch)) setBranchId(pf.branch);
+  }, [branches]);
+  useEffect(() => {
+    const pf = prefill.current;
+    if (pf?.service && services.some((s) => s._id === pf.service)) {
+      setServiceId(pf.service);
+      autoFind.current = true;
+      prefill.current = null;
+    }
+  }, [services]);
+  useEffect(() => {
+    if (autoFind.current && serviceId && branchId) {
+      autoFind.current = false;
+      void findSlots();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serviceId, branchId]);
 
   async function findSlots() {
     if (!branchId || !serviceId) return;
