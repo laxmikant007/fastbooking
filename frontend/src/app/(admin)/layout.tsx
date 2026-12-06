@@ -9,12 +9,14 @@ import { Spinner } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import { PushRegistrar } from "@/components/PushRegistrar";
 
-const NAV: { href: string; label: string; icon: typeof LayoutGrid }[] = [
-  { href: "/dashboard", label: "Overview", icon: LayoutGrid },
-  { href: "/appointments", label: "Appointments", icon: CalendarCheck },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/manage", label: "Manage", icon: Settings2 },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
+// Authorization matrix (spec §6.5): which roles see each workspace area.
+const ALL = ["SUPER_ADMIN", "BUSINESS_OWNER", "BRANCH_MANAGER", "RECEPTIONIST", "SERVICE_PROVIDER"];
+const NAV: { href: string; label: string; icon: typeof LayoutGrid; roles: string[] }[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutGrid, roles: ALL },
+  { href: "/appointments", label: "Bookings", icon: CalendarCheck, roles: ALL },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays, roles: ALL },
+  { href: "/manage", label: "Manage", icon: Settings2, roles: ["SUPER_ADMIN", "BUSINESS_OWNER", "BRANCH_MANAGER"] },
+  { href: "/reports", label: "Reports", icon: BarChart3, roles: ["SUPER_ADMIN", "BUSINESS_OWNER", "BRANCH_MANAGER"] },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -23,14 +25,22 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
+  const path = (pathname || "/").replace(/\/+$/, "") || "/"; // trailing-slash safe
+
   useEffect(() => {
     if (!loading && (!user || user.role === "CUSTOMER")) router.replace("/login");
   }, [loading, user, router]);
+  // Enforce the authorization matrix at the route level: a role that can't see an area is bounced to Overview.
+  useEffect(() => {
+    if (loading || !user) return;
+    const item = NAV.find((n) => n.href === path);
+    if (item && !item.roles.includes(user.role)) router.replace("/dashboard");
+  }, [loading, user, path, router]);
   useEffect(() => { setOpen(false); }, [pathname]);
 
   if (loading || !user) return <div className="flex min-h-screen items-center justify-center bg-mist"><Spinner /></div>;
 
-  const path = (pathname || "/").replace(/\/+$/, "") || "/"; // trailing-slash safe
+  const nav = NAV.filter((n) => n.roles.includes(user.role));
   const title = NAV.find((n) => n.href === path)?.label ?? "Overview";
   const initials = (user.name || user.email || "U").slice(0, 2).toUpperCase();
 
@@ -42,7 +52,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="px-3">
         <div className="px-3 pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ash">Workspace</div>
         <nav className="space-y-0.5">
-          {NAV.map((n) => {
+          {nav.map((n) => {
             const active = path === n.href;
             return (
               <Link key={n.href} href={n.href}

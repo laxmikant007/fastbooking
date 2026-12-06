@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { Types } from "mongoose";
 import { z } from "zod";
 import { StatusCodes } from "http-status-codes";
 import { authGuard, requireRole } from "@/middlewares/auth";
@@ -7,6 +8,7 @@ import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { ApiError } from "@/utils/apiError";
 import { Role, STAFF_ROLES } from "@/constants/roles";
+import { BranchModel, CustomerModel, UserModel } from "@/models";
 import { hold, confirm, cancel, reschedule } from "@/services/booking";
 
 const holdItem = z.object({
@@ -16,7 +18,17 @@ const holdItem = z.object({
   slotStart: z.coerce.date(),
   slotEnd: z.coerce.date(),
 });
-const holdSchema = z.object({ branchId: z.string(), customerId: z.string(), items: z.array(holdItem).min(1) });
+// customerId is only honoured for staff booking on a guest's behalf; a CUSTOMER's profile is resolved server-side.
+const holdSchema = z.object({ branchId: z.string(), customerId: z.string().optional(), items: z.array(holdItem).min(1) });
+
+/** Find-or-create the Customer profile for a portal user under a given business (hotel). */
+async function resolveCustomerForUser(userId: Types.ObjectId, businessId: Types.ObjectId): Promise<Types.ObjectId> {
+  const existing = await CustomerModel.findOne({ userId, businessId });
+  if (existing) return existing._id;
+  const user = await UserModel.findById(userId).lean();
+  const created = await CustomerModel.create({ businessId, userId, name: user?.name ?? "Guest", email: user?.email ?? "" });
+  return created._id;
+}
 const rescheduleSchema = z.object({ start: z.coerce.date(), end: z.coerce.date(), employeeId: z.string().optional() });
 
 const router = Router();
@@ -26,9 +38,24 @@ router.post(
   "/hold",
   validateBody(holdSchema),
   asyncHandler(async (req, res) => {
-    const businessId = req.auth!.role === Role.SUPER_ADMIN ? (req.body.businessId as string) : req.auth!.businessId!;
+    // businessId is derived from the branch (authoritative) so public guests who carry no businessId can book.
+    const branch = await BranchModel.findById(req.body.branchId).lean();
+    if (!branch) throw ApiError.badRequest("Unknown branch");
+    const businessId = String(branch.businessId);
+
+    let customerId: string;
+    if (req.auth!.role === Role.CUSTOMER) {
+      // The guest only ever books as themselves — their customer profile is created under the hotel on demand.
+      customerId = String(await resolveCustomerForUser(new Types.ObjectId(req.auth!.userId), branch.businessId));
+    } else {
+      // Staff booking on a guest's behalf, within their own tenant.
+      if (req.auth!.role !== Role.SUPER_ADMIN && businessId !== req.auth!.businessId) throw ApiError.forbidden("Branch is not in your business");
+      if (!req.body.customerId) throw ApiError.badRequest("customerId is required");
+      customerId = req.body.customerId;
+    }
+
     try {
-      const result = await hold({ businessId, branchId: req.body.branchId, customerId: req.body.customerId, items: req.body.items });
+      const result = await hold({ businessId, branchId: req.body.branchId, customerId, items: req.body.items });
       sendResponse(res, result, StatusCodes.CREATED);
     } catch (err) {
       if ((err as { locked?: boolean }).locked) throw ApiError.conflict("Slot is being booked by someone else");

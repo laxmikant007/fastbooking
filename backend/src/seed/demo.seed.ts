@@ -7,7 +7,6 @@ import { Role } from "@/constants/roles";
 import { AppointmentStatus, PaymentStatus, PaymentType, PaymentProviderName, ResourceType } from "@/constants/enums";
 import { hashPassword } from "@/utils/password";
 import { connectMongo, disconnectMongo } from "@/connections/mongo";
-import { atTime } from "@/utils/interval";
 
 /** Deterministic LCG so re-seeds are reproducible (no Math.random). */
 function rng(seed: number) {
@@ -17,121 +16,153 @@ function rng(seed: number) {
 const pick = <T>(r: () => number, arr: T[]): T => arr[Math.floor(r() * arr.length)];
 
 export const DEMO_PASSWORD = "Password123!";
+/** The super-admin login is provisioned separately from the generated demo accounts. */
+export const SUPER_ADMIN = { name: "Laxmikant", email: "admin@fastbooking.com", password: "Demo@1234" };
+
 const RESOURCE_TYPES = Object.values(ResourceType);
 const STATUSES = [AppointmentStatus.COMPLETED, AppointmentStatus.CONFIRMED, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW, AppointmentStatus.PENDING];
+
+/** Three hotels, each with real-looking property locations. */
+const HOTELS = [
+  { name: "Hotel Sunrise", slug: "sunrise", locations: ["MG Road", "Whitefield", "Airport Road", "Indiranagar"] },
+  { name: "Hotel Avenue", slug: "avenue", locations: ["Marine Drive", "Bandra", "Andheri"] },
+  { name: "Hotel Grand Mirage", slug: "mirage", locations: ["Calangute", "Candolim", "Panjim"] },
+];
+
+/** Room categories (nightly tariff in ₹) composed with a view to make a realistic room list. */
+const ROOM_TYPES = [
+  { name: "Standard Room", price: 2200 },
+  { name: "Deluxe Room", price: 3200 },
+  { name: "Executive Room", price: 4200 },
+  { name: "Premier Room", price: 5200 },
+  { name: "Family Room", price: 5600 },
+  { name: "Junior Suite", price: 6800 },
+  { name: "Executive Suite", price: 8900 },
+];
+const VIEWS = ["Garden View", "City View", "Pool View", "Sea View"];
+const PACKAGES = ["Weekend Getaway", "Honeymoon Retreat", "Business Stay", "Family Holiday", "Long-Stay Saver"];
+const FACILITIES = ["Banquet Hall", "Conference Room", "Spa Suite", "Rooftop Lounge", "Poolside Cabana", "Business Centre", "Private Dining", "Gym Studio"];
+const STAFF_ROLES_LABEL = ["Front Desk", "Concierge", "Guest Relations", "Reservations", "Housekeeping Lead", "Duty Manager"];
+
+const FIRST = ["Aarav", "Vivaan", "Aditya", "Arjun", "Krishna", "Ishaan", "Rohan", "Kabir", "Ananya", "Diya", "Aadhya", "Saanvi", "Myra", "Aarohi", "Anika", "Navya", "Riya", "Meera", "Rahul", "Priya", "Neha", "Amit", "Sneha", "Karan", "Pooja", "Vikram", "Divya", "Nikhil", "Isha", "Rohit"];
+const LAST = ["Sharma", "Verma", "Gupta", "Iyer", "Nair", "Reddy", "Patel", "Mehta", "Shah", "Rao", "Kapoor", "Malhotra", "Chopra", "Joshi", "Pillai", "Desai", "Menon", "Bose", "Banerjee", "Khanna"];
+const fullName = (r: () => number) => `${pick(r, FIRST)} ${pick(r, LAST)}`;
 
 export interface SeedSummary {
   businesses: number; branches: number; employees: number; services: number; resources: number;
   customers: number; appointments: number; packages: number; payments: number; logins: Record<string, string>;
 }
 
-/** Seed a full demo dataset against the current mongoose connection. */
+/** Seed a full demo dataset (3 hotels) against the current mongoose connection. */
 export async function seedDemo(): Promise<SeedSummary> {
   const r = rng(42);
   const pwd = await hashPassword(DEMO_PASSWORD);
+  const now = new Date();
   const models = [BusinessModel, BranchModel, UserModel, ServiceCategoryModel, ServiceModel, EmployeeModel, ResourceModel, CustomerModel, AppointmentModel, PackageModel, PaymentModel] as mongoose.Model<unknown>[];
   await Promise.all(models.map((m) => m.deleteMany({})));
 
   const logins: Record<string, string> = {};
-  await UserModel.create({ name: "Super Admin", email: "superadmin@fastbooking.test", passwordHash: pwd, role: Role.SUPER_ADMIN });
-  logins["SUPER_ADMIN"] = "superadmin@fastbooking.test";
+  const adminPwd = await hashPassword(SUPER_ADMIN.password);
+  await UserModel.create({ name: SUPER_ADMIN.name, email: SUPER_ADMIN.email, passwordHash: adminPwd, role: Role.SUPER_ADMIN });
+  logins["SUPER_ADMIN"] = SUPER_ADMIN.email;
 
-  const businessCount = 3;
-  const branchPlan = [4, 3, 3]; // 10 branches
-  const allBranches: Types.ObjectId[] = [];
-  const branchBiz = new Map<string, Types.ObjectId>();
-  const bizBranches = new Map<string, Types.ObjectId[]>();
+  const branchPlan = HOTELS.map((h) => h.locations.length); // [4, 3, 3] = 10 properties
+  const perBizServices = [14, 13, 13]; // 40 rooms total
+  const perBizResources = [8, 6, 6]; // 20 facilities total
+  const perBizEmployees = [10, 10, 10]; // 30 staff total
+  const perBizCustomers = [34, 33, 33]; // 100 guests total
+  const perBizPackages = [3, 3, 4]; // 10 offers total
 
-  const services: { id: Types.ObjectId; biz: Types.ObjectId; resourceTypes: ResourceType[]; name: string; price: number; duration: number }[] = [];
+  const services: { id: Types.ObjectId; biz: Types.ObjectId; name: string; price: number; duration: number }[] = [];
   const employees: { id: Types.ObjectId; biz: Types.ObjectId; branches: Types.ObjectId[] }[] = [];
   const customers: { id: Types.ObjectId; biz: Types.ObjectId }[] = [];
 
-  for (let b = 0; b < businessCount; b++) {
-    const owner = await UserModel.create({ name: `Owner ${b}`, email: `owner${b}@fastbooking.test`, passwordHash: pwd, role: Role.BUSINESS_OWNER });
-    const business = await BusinessModel.create({ name: `Business ${b}`, ownerId: owner._id, settings: { cancellationWindowHours: 24, cancellationFeePercent: 50, rescheduleWindowHours: 12 } });
+  for (let b = 0; b < HOTELS.length; b++) {
+    const hotel = HOTELS[b];
+    const owner = await UserModel.create({ name: `${fullName(r)} (Owner)`, email: `owner@${hotel.slug}.fastbooking.test`, passwordHash: pwd, role: Role.BUSINESS_OWNER });
+    const business = await BusinessModel.create({ name: hotel.name, ownerId: owner._id, settings: { cancellationWindowHours: 24, cancellationFeePercent: 50, rescheduleWindowHours: 12 } });
     await UserModel.updateOne({ _id: owner._id }, { businessId: business._id });
     if (b === 0) logins["BUSINESS_OWNER"] = owner.email;
 
     const branchIds: Types.ObjectId[] = [];
-    const hours = [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, open: "09:00", close: "18:00" }));
+    const hours = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, open: "00:00", close: "23:59" })); // hotels run every day
     for (let i = 0; i < branchPlan[b]; i++) {
-      const branch = await BranchModel.create({ businessId: business._id, name: `B${b} Branch ${i}`, address: `${i} Market St`, operatingHours: hours });
+      const branch = await BranchModel.create({ businessId: business._id, name: `${hotel.name} — ${hotel.locations[i]}`, address: `${hotel.locations[i]}`, operatingHours: hours });
       branchIds.push(branch._id);
-      allBranches.push(branch._id);
-      branchBiz.set(String(branch._id), business._id);
     }
-    bizBranches.set(String(business._id), branchIds);
 
-    // one branch manager / receptionist / service-provider login per business (first business → the demo logins)
-    const mgr = await UserModel.create({ name: `Manager ${b}`, email: `manager${b}@fastbooking.test`, passwordHash: pwd, role: Role.BRANCH_MANAGER, businessId: business._id, allowedBranchIds: [branchIds[0]] });
-    const recep = await UserModel.create({ name: `Reception ${b}`, email: `reception${b}@fastbooking.test`, passwordHash: pwd, role: Role.RECEPTIONIST, businessId: business._id, allowedBranchIds: [branchIds[0]] });
+    // one manager / receptionist login per hotel (first hotel → the printed demo logins)
+    const mgr = await UserModel.create({ name: `${fullName(r)} (Manager)`, email: `manager@${hotel.slug}.fastbooking.test`, passwordHash: pwd, role: Role.BRANCH_MANAGER, businessId: business._id, allowedBranchIds: [branchIds[0]] });
+    const recep = await UserModel.create({ name: `${fullName(r)} (Reception)`, email: `reception@${hotel.slug}.fastbooking.test`, passwordHash: pwd, role: Role.RECEPTIONIST, businessId: business._id, allowedBranchIds: [branchIds[0]] });
     if (b === 0) { logins["BRANCH_MANAGER"] = mgr.email; logins["RECEPTIONIST"] = recep.email; }
 
-    // categories + services for this business
-    const cat = await ServiceCategoryModel.create({ businessId: business._id, name: `B${b} General` });
-    const perBizServices = b === 0 ? 14 : 13; // 40 total
-    for (let s = 0; s < perBizServices; s++) {
-      const rts = r() > 0.6 ? [pick(r, RESOURCE_TYPES)] : [];
+    // rooms (services), composed from room type × view for a realistic room list
+    const cat = await ServiceCategoryModel.create({ businessId: business._id, name: "Rooms & Suites" });
+    for (let s = 0; s < perBizServices[b]; s++) {
+      const base = ROOM_TYPES[s % ROOM_TYPES.length];
+      const view = VIEWS[Math.floor(s / ROOM_TYPES.length) % VIEWS.length];
+      const roomName = `${base.name} · ${view}`;
+      const price = base.price + Math.floor(r() * 400);
       const svc = await ServiceModel.create({
-        businessId: business._id, categoryId: cat._id, name: `B${b} Service ${s}`,
-        basePrice: 200 + Math.floor(r() * 800), durationMin: pick(r, [30, 45, 60]), prepTimeMin: 0, cleanupTimeMin: 0, requiredResourceTypes: rts,
+        businessId: business._id, categoryId: cat._id, name: roomName,
+        basePrice: price, durationMin: 60, prepTimeMin: 0, cleanupTimeMin: 0, requiredResourceTypes: [],
       });
-      services.push({ id: svc._id, biz: business._id, resourceTypes: rts, name: svc.name, price: svc.basePrice, duration: svc.durationMin });
+      services.push({ id: svc._id, biz: business._id, name: roomName, price, duration: 60 });
     }
 
-    // resources
-    const perBizResources = b === 0 ? 8 : 6; // 20 total
-    for (let rs = 0; rs < perBizResources; rs++) {
-      await ResourceModel.create({ businessId: business._id, branchId: pick(r, branchIds), type: pick(r, RESOURCE_TYPES), name: `B${b} Resource ${rs}` });
+    // facilities (resources)
+    for (let rs = 0; rs < perBizResources[b]; rs++) {
+      await ResourceModel.create({ businessId: business._id, branchId: pick(r, branchIds), type: pick(r, RESOURCE_TYPES), name: `${FACILITIES[rs % FACILITIES.length]} ${Math.floor(rs / FACILITIES.length) + 1}` });
     }
 
-    // employees (one is a SERVICE_PROVIDER login per business)
-    const perBizEmployees = b === 0 ? 10 : 10; // 30 total
-    const bizServiceIds = services.filter((s) => String(s.biz) === String(business._id)).map((s) => s.id);
-    for (let e = 0; e < perBizEmployees; e++) {
+    // staff (employees); one is a SERVICE_PROVIDER login per hotel
+    const bizServiceIds = services.filter((x) => String(x.biz) === String(business._id)).map((x) => x.id);
+    for (let e = 0; e < perBizEmployees[b]; e++) {
       const empBranches = r() > 0.7 ? branchIds.slice(0, 2) : [branchIds[e % branchIds.length]];
-      const schedules = empBranches.flatMap((br) => [1, 2, 3, 4, 5].map((weekday) => ({ branchId: br, weekday, start: "09:00", end: "18:00" })));
+      const schedules = empBranches.flatMap((br) => [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId: br, weekday, start: "00:00", end: "23:59" })));
       let userId: Types.ObjectId | undefined;
       if (e === 0) {
-        const sp = await UserModel.create({ name: `Provider ${b}`, email: `provider${b}@fastbooking.test`, passwordHash: pwd, role: Role.SERVICE_PROVIDER, businessId: business._id, allowedBranchIds: empBranches });
+        const sp = await UserModel.create({ name: `${fullName(r)} (Front Desk)`, email: `frontdesk@${hotel.slug}.fastbooking.test`, passwordHash: pwd, role: Role.SERVICE_PROVIDER, businessId: business._id, allowedBranchIds: empBranches });
         userId = sp._id;
         if (b === 0) logins["SERVICE_PROVIDER"] = sp.email;
       }
-      const emp = await EmployeeModel.create({ businessId: business._id, userId, name: `B${b} Emp ${e}`, branchIds: empBranches, serviceIds: bizServiceIds.slice(0, 6), schedules });
+      const emp = await EmployeeModel.create({ businessId: business._id, userId, name: `${pick(r, STAFF_ROLES_LABEL)} — ${fullName(r)}`, branchIds: empBranches, serviceIds: bizServiceIds, schedules });
       employees.push({ id: emp._id, biz: business._id, branches: empBranches });
     }
 
-    // customers (some with portal logins)
-    const perBizCustomers = b === 0 ? 34 : 33; // 100 total
-    for (let c = 0; c < perBizCustomers; c++) {
+    // guests (customers); one has a portal login
+    for (let c = 0; c < perBizCustomers[b]; c++) {
       let userId: Types.ObjectId | undefined;
       if (b === 0 && c === 0) {
-        const cu = await UserModel.create({ name: "Demo Customer", email: "customer@fastbooking.test", passwordHash: pwd, role: Role.CUSTOMER, businessId: business._id });
+        const cu = await UserModel.create({ name: "Demo Guest", email: "guest@fastbooking.com", passwordHash: pwd, role: Role.CUSTOMER });
         userId = cu._id;
         logins["CUSTOMER"] = cu.email;
       }
-      const cust = await CustomerModel.create({ businessId: business._id, userId, name: `B${b} Customer ${c}`, email: `b${b}cust${c}@example.com`, phone: `90000${b}${String(c).padStart(3, "0")}` });
+      const name = fullName(r);
+      const cust = await CustomerModel.create({ businessId: business._id, userId, name, email: `${name.toLowerCase().replace(/\s+/g, ".")}.${b}${c}@example.com`, phone: `9${String(800000000 + b * 100000 + c).slice(0, 9)}` });
       customers.push({ id: cust._id, biz: business._id });
     }
 
-    // membership plans (3,3,4 → 10)
-    const perBizPackages = b === 2 ? 4 : 3;
-    for (let p = 0; p < perBizPackages; p++) {
-      await PackageModel.create({ businessId: business._id, name: `B${b} Pack ${p}`, kind: r() > 0.5 ? "PACKAGE" : "MEMBERSHIP", totalSessions: pick(r, [5, 10, 20]), price: 2000 + Math.floor(r() * 3000), discountPercent: pick(r, [0, 10, 15]), validityDays: 180 });
+    // stay packages / offers
+    for (let p = 0; p < perBizPackages[b]; p++) {
+      await PackageModel.create({ businessId: business._id, name: PACKAGES[p % PACKAGES.length], kind: r() > 0.5 ? "PACKAGE" : "MEMBERSHIP", totalSessions: pick(r, [2, 3, 5, 7]), price: 6000 + Math.floor(r() * 12000), discountPercent: pick(r, [0, 10, 15]), validityDays: 180 });
     }
   }
 
-  // 500 appointments + 200 payments
-  const base = atTime("2026-11-01", "09:00");
+  // 500 bookings — the first 70 are upcoming (future, CONFIRMED) so the admin dashboard shows a live pipeline.
   for (let i = 0; i < 500; i++) {
     const emp = pick(r, employees);
     const branch = pick(r, emp.branches);
     const bizServices = services.filter((s) => String(s.biz) === String(emp.biz));
     const svc = pick(r, bizServices);
     const cust = pick(r, customers.filter((c) => String(c.biz) === String(emp.biz)));
-    const start = new Date(+base + Math.floor(r() * 40) * 86_400_000 + Math.floor(r() * 8) * 3_600_000);
+
+    const upcoming = i < 70;
+    const start = upcoming
+      ? new Date(+now + (1 + Math.floor(r() * 30)) * 86_400_000 + (9 + Math.floor(r() * 10)) * 3_600_000)
+      : new Date(+now - (1 + Math.floor(r() * 45)) * 86_400_000 + Math.floor(r() * 10) * 3_600_000);
     const end = new Date(+start + svc.duration * 60_000);
-    const status = pick(r, STATUSES);
+    const status = upcoming ? AppointmentStatus.CONFIRMED : pick(r, STATUSES);
     const paid = status === AppointmentStatus.COMPLETED || status === AppointmentStatus.CONFIRMED;
     const appt = await AppointmentModel.create({
       businessId: emp.biz, branchId: branch, customerId: cust.id, employeeId: emp.id,
@@ -164,7 +195,8 @@ if (require.main === module) {
     const summary = await seedDemo();
     // eslint-disable-next-line no-console
     console.log("Seed complete:", JSON.stringify(summary, null, 2));
-    console.log(`\nAll demo logins use password: ${DEMO_PASSWORD}`);
+    console.log(`\nSuper admin: ${SUPER_ADMIN.email} / ${SUPER_ADMIN.password}`);
+    console.log(`All other demo logins use password: ${DEMO_PASSWORD}`);
     await disconnectMongo();
     process.exit(0);
   })().catch((e) => {

@@ -23,8 +23,11 @@ async function myCustomer(req: Parameters<typeof asyncHandler>[0] extends never 
 router.get("/customer", asyncHandler(async (req, res) => sendResponse(res, await myCustomer(req))));
 
 router.get("/appointments", asyncHandler(async (req, res) => {
-  const customer = await myCustomer(req);
-  const appts = customer ? await AppointmentModel.find({ customerId: customer._id }).sort({ start: -1 }).lean() : [];
+  // A guest may have booked at more than one hotel — aggregate every customer profile tied to this user.
+  const userId = new Types.ObjectId(req.auth!.userId);
+  const customers = await CustomerModel.find({ userId }).select("_id").lean();
+  const ids = customers.map((c) => c._id);
+  const appts = ids.length ? await AppointmentModel.find({ customerId: { $in: ids } }).sort({ start: -1 }).lean() : [];
   sendResponse(res, appts);
 }));
 

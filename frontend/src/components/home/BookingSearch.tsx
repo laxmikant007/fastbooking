@@ -54,43 +54,43 @@ export function BookingSearch() {
       <Container className="py-20 lg:py-28">
         <div className="max-w-2xl">
           <Display as="h2" className="text-[32px] leading-[1.08] sm:text-[44px]">
-            Your next appointment is just a few clicks away.
+            Your next stay is just a few clicks away.
           </Display>
           <p className="mt-4 text-[17px] leading-relaxed text-coal/70">
-            Discover services, choose your preferred location and find a time that works.
+            Search a hotel, pick your property and room, and reserve in seconds.
           </p>
         </div>
 
         <div className="mt-8 overflow-hidden rounded-2xl border border-hair bg-white shadow-card">
           <div className="grid sm:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
-            <Field icon={Building2} label="Business">
+            <Field icon={Building2} label="Hotel">
               <select className={selectCls} value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
-                <option value="">Choose a business</option>
+                <option value="">Choose a hotel</option>
                 {businesses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
               </select>
             </Field>
-            <Field icon={MapPin} label="Location">
+            <Field icon={MapPin} label="Property">
               <select className={selectCls} value={branchId} onChange={(e) => setBranchId(e.target.value)} disabled={!businessId}>
-                <option value="">{businessId ? "Choose a branch" : "Select business first"}</option>
+                <option value="">{businessId ? "Choose a property" : "Select hotel first"}</option>
                 {branches.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
               </select>
             </Field>
-            <Field icon={Sparkles} label="Service">
+            <Field icon={Sparkles} label="Room">
               <select className={selectCls} value={serviceId} onChange={(e) => setServiceId(e.target.value)} disabled={!branchId}>
-                <option value="">{branchId ? "Choose a service" : "Select branch first"}</option>
+                <option value="">{branchId ? "Choose a room" : "Select property first"}</option>
                 {services.map((s) => <option key={s._id} value={s._id}>{s.name} · ₹{s.basePrice}</option>)}
               </select>
             </Field>
-            <Field icon={Calendar} label="Date" last>
+            <Field icon={Calendar} label="Check-in" last>
               <input type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} className={`${selectCls} [color-scheme:light]`} />
             </Field>
           </div>
           <div className="flex flex-col items-stretch gap-3 border-t border-hair px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-center gap-1.5 text-[13px] text-ash">
-              <User className="h-4 w-4" /> Preferred provider is matched to each available slot.
+              <User className="h-4 w-4" /> You&apos;ll sign in or register to confirm your booking.
             </span>
             <button onClick={findSlots} disabled={!ready} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emer px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-emer-dark disabled:cursor-not-allowed disabled:opacity-50">
-              <Search className="h-[18px] w-[18px]" /> Find available slots
+              <Search className="h-[18px] w-[18px]" /> Find available rooms
             </button>
           </div>
         </div>
