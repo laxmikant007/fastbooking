@@ -1,92 +1,120 @@
 "use client";
-import { useEffect, useState } from "react";
+/* eslint-disable @next/next/no-img-element */
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Card, StatusPill, Button, Spinner } from "@/components/ui";
-import { Logo } from "@/components/Logo";
-import { PushRegistrar } from "@/components/PushRegistrar";
+import { Hotel, Destination, todayISO, addDaysISO } from "@/lib/hotels";
+import { CustomerNav } from "@/components/customer/CustomerNav";
+import { HotelSearch, SearchValues } from "@/components/customer/HotelSearch";
+import { HotelCard, HotelCardSkeleton } from "@/components/customer/HotelCard";
+import { Spinner } from "@/components/ui";
 
-interface Appt { _id: string; start: string; end: string; status: string; totalPrice: number; services: { name: string }[] }
-
-export default function CustomerPortal() {
-  const { user, loading, logout } = useAuth();
+export default function DiscoveryPage() {
+  const { user, loading } = useAuth();
   const router = useRouter();
-  const { data, refetch } = useQuery({ queryKey: ["me-appts"], queryFn: () => api.get<Appt[]>("/me/appointments"), enabled: !!user });
+  const [search, setSearch] = useState<SearchValues>({ city: "", checkIn: todayISO(), checkOut: addDaysISO(todayISO(), 2), guests: 2, rooms: 1 });
 
-  const [justBooked, setJustBooked] = useState(false);
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [loading, user, router]);
-  // Returned from Stripe Checkout — the webhook confirms server-side; poll a moment for it to land.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!new URLSearchParams(window.location.search).get("booked")) return;
-    setJustBooked(true);
-    const timers = [1500, 3500, 6000].map((ms) => setTimeout(() => refetch(), ms));
-    return () => timers.forEach(clearTimeout);
-  }, [refetch]);
 
-  if (loading || !user) return <div className="flex min-h-screen items-center justify-center"><Spinner /></div>;
+  const hotelsQ = useQuery({ queryKey: ["hotels"], queryFn: () => api.get<Hotel[]>("/public/hotels"), enabled: !!user });
+  const destQ = useQuery({ queryKey: ["destinations"], queryFn: () => api.get<Destination[]>("/public/destinations"), enabled: !!user });
 
-  const now = Date.now();
-  const upcoming = (data ?? []).filter((a) => +new Date(a.start) >= now && a.status !== "CANCELLED");
-  const past = (data ?? []).filter((a) => +new Date(a.start) < now || a.status === "CANCELLED");
+  const dateQuery = `&checkIn=${search.checkIn}&checkOut=${search.checkOut}&guests=${search.guests}&rooms=${search.rooms}`;
 
-  async function cancel(id: string) { await api.post(`/bookings/${id}/cancel`, {}); refetch(); }
+  const filtered = useMemo(() => {
+    const all = hotelsQ.data ?? [];
+    const c = search.city.trim().toLowerCase();
+    if (!c) return all;
+    return all.filter((h) => h.city?.toLowerCase().includes(c) || h.name.toLowerCase().includes(c));
+  }, [hotelsQ.data, search.city]);
+
+  const topRated = useMemo(() => (hotelsQ.data ?? []).filter((h) => (h.rating ?? 0) >= 4.5), [hotelsQ.data]);
+
+  if (loading || !user) return <div className="flex min-h-screen items-center justify-center bg-white"><Spinner /></div>;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
-      <PushRegistrar />
-      <Link href="/" className="mb-7 inline-block"><Logo className="h-7" /></Link>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">My bookings</h1>
-          <p className="text-sm text-mute">{user.name || user.email}</p>
-        </div>
-        <div className="flex gap-2">
-          <Link href="/book" className="btn-primary">Book</Link>
-          <Button variant="ghost" onClick={() => { logout(); router.push("/login"); }}>Sign out</Button>
-        </div>
+    <div className="min-h-screen bg-white">
+      <CustomerNav />
+      <main className="mx-auto max-w-[1200px] px-5 pb-20 lg:px-8">
+        {/* Hero + search */}
+        <section className="py-8 lg:py-12">
+          <h1 className="max-w-2xl font-serif text-[34px] leading-[1.1] tracking-tight text-coal sm:text-[44px]">
+            Find a place worth travelling for.
+          </h1>
+          <p className="mt-3 max-w-xl text-[16px] text-ash">Search hotels across India, compare rooms, and book in minutes — with instant confirmation.</p>
+          <div className="mt-6">
+            <HotelSearch initial={search} destinations={destQ.data ?? []} onSearch={setSearch} />
+          </div>
+        </section>
+
+        {/* Destinations */}
+        {(destQ.data?.length ?? 0) > 0 && (
+          <Section title="Popular destinations">
+            <div className="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {destQ.data!.map((d) => (
+                <button key={d.city} onClick={() => setSearch((s) => ({ ...s, city: d.city }))}
+                  className="group relative h-36 w-56 shrink-0 overflow-hidden rounded-2xl text-left">
+                  {d.photo ? <img src={d.photo} alt={d.city} className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-105" /> : <div className="absolute inset-0 bg-mist" />}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                  <div className="absolute bottom-3 left-4 text-white">
+                    <div className="text-[16px] font-semibold">{d.city}</div>
+                    <div className="text-[12px] opacity-90">{d.hotels} {d.hotels === 1 ? "hotel" : "hotels"}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {/* Featured / results */}
+        <Section title={search.city ? `Stays in ${search.city}` : "Featured hotels"}
+          action={search.city ? <button onClick={() => setSearch((s) => ({ ...s, city: "" }))} className="text-[13px] font-medium text-brand">Clear</button> : undefined}>
+          {hotelsQ.isLoading ? (
+            <Grid>{Array.from({ length: 8 }).map((_, i) => <HotelCardSkeleton key={i} />)}</Grid>
+          ) : filtered.length === 0 ? (
+            <EmptyState city={search.city} onClear={() => setSearch((s) => ({ ...s, city: "" }))} />
+          ) : (
+            <Grid>{filtered.map((h) => <HotelCard key={h._id} hotel={h} query={dateQuery} />)}</Grid>
+          )}
+        </Section>
+
+        {/* Popular (top rated) — only when not filtering and inventory supports it */}
+        {!search.city && topRated.length >= 2 && (
+          <Section title="Top-rated stays">
+            <Grid>{topRated.slice(0, 4).map((h) => <HotelCard key={h._id} hotel={h} query={dateQuery} />)}</Grid>
+          </Section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="mt-10">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-[20px] font-semibold tracking-tight text-coal">{title}</h2>
+        {action}
       </div>
+      {children}
+    </section>
+  );
+}
 
-      {justBooked && (
-        <div className="mb-4 rounded-xl border border-acc/40 bg-acc/10 p-4 text-sm text-acc">
-          ✅ Payment successful — your booking is being confirmed. It will appear below in a moment.
-        </div>
-      )}
+function Grid({ children }: { children: React.ReactNode }) {
+  return <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">{children}</div>;
+}
 
-      <Card>
-        <h2 className="mb-3 text-lg font-medium">Upcoming</h2>
-        {!upcoming.length && <p className="text-sm text-mute">No upcoming stays. <Link href="/book" className="text-acc">Book a room →</Link></p>}
-        <div className="divide-y divide-line">
-          {upcoming.map((a) => (
-            <div key={a._id} className="flex items-center justify-between py-3 text-sm">
-              <div>
-                <div className="font-medium">{a.services.map((s) => s.name).join(", ") || "Room"}</div>
-                <div className="text-mute">{new Date(a.start).toLocaleString()} · ₹{a.totalPrice}</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <StatusPill status={a.status} />
-                <button onClick={() => cancel(a._id)} className="text-xs text-red-600 hover:underline">Cancel</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
-
-      <Card className="mt-4">
-        <h2 className="mb-3 text-lg font-medium">History</h2>
-        {!past.length && <p className="text-sm text-mute">No past stays.</p>}
-        <div className="divide-y divide-line">
-          {past.slice(0, 20).map((a) => (
-            <div key={a._id} className="flex items-center justify-between py-2 text-sm">
-              <span className="text-mute">{new Date(a.start).toLocaleDateString()} · {a.services.map((s) => s.name).join(", ")} · ₹{a.totalPrice}</span>
-              <StatusPill status={a.status} />
-            </div>
-          ))}
-        </div>
-      </Card>
-    </main>
+function EmptyState({ city, onClear }: { city: string; onClear: () => void }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-hair-strong bg-mist/50 px-6 py-16 text-center">
+      <p className="text-[16px] font-medium text-coal">No hotels found{city ? ` in "${city}"` : ""}.</p>
+      <p className="mt-1 text-[14px] text-ash">Try another destination or clear your search.</p>
+      <button onClick={onClear} className="mt-4 rounded-xl bg-brand px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-brand-dark">Show all hotels</button>
+      <Link href="/me/bookings" className="ml-2 inline-block rounded-xl border border-hair px-5 py-2.5 text-[14px] font-semibold text-coal hover:bg-white">My bookings</Link>
+    </div>
   );
 }
