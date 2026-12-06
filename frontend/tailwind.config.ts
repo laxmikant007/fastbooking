@@ -10,15 +10,15 @@ const config: Config = {
         coal: "#171A18",
         ash: "#737A75",
         hair: { DEFAULT: "#E6E8E6", strong: "#D7DAD7" },
-        night: "#0B1730", // brand dark navy (footer, dark panels)
-        // brand blue (FastBooking logo #1463E8)
-        brand: { DEFAULT: "#1463E8", dark: "#0F52C2", tint: "#E8F0FE", ink: "#0B3E99" },
-        emer: { DEFAULT: "#1463E8", dark: "#0F52C2", tint: "#E8F0FE", ink: "#0B3E99" }, // alias used by marketing components
+        night: "#071A3B", // brand dark navy (footer, dark panels)
+        // brand blue (FastBooking official logo #1769F5)
+        brand: { DEFAULT: "#1769F5", dark: "#1257D6", tint: "#E9F1FF", ink: "#0B2E6B" },
+        emer: { DEFAULT: "#1769F5", dark: "#1257D6", tint: "#E9F1FF", ink: "#0B2E6B" }, // alias used by marketing components
         // legacy app tokens remapped to the light theme so existing classes re-skin
         ink: { DEFAULT: "#171A18", 800: "#F7F8F7", 700: "#F1F2F1", 600: "#E9EBE9" },
         line: "#E6E8E6",
         mute: "#737A75",
-        acc: { DEFAULT: "#1463E8", dim: "#0F52C2" },
+        acc: { DEFAULT: "#1769F5", dim: "#1257D6" },
       },
       fontFamily: {
         sans: ["var(--font-inter, ui-sans-serif)", "system-ui", "sans-serif"],

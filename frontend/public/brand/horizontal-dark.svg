@@ -1,10 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 180"><rect width="920" height="180" rx="18" fill="#0B1730"/><g transform="translate(28 25) scale(1.05)">
-    <g transform="translate(0,0)">
-      <path fill="#1463E8" d="M18 82 C23 49 37 19 67 12 L124 12 C118 31 106 42 88 42 L61 42
-        C52 42 45 48 41 58 L91 58 C82 74 69 83 49 83 L34 83
-        C29 95 26 107 24 119 L2 119 C5 106 10 92 18 82 Z"/>
-      <path fill="#0B1730" d="M42 64 H82 C78 72 71 77 60 77 H42 Z"/>
-      <path fill="#0B1730" d="M42 59 H49 V70 H42 Z"/>
-      <path fill="#0B1730" d="M49 65 H78 C82 65 85 68 85 72 V77 H49 Z"/>
-      <path fill="#0B1730" d="M48 77 H88 V81 H48 Z"/>
-    </g></g><text x="190" y="105" font-family="Inter,Manrope,Arial,sans-serif" font-size="76" font-weight="700" letter-spacing="-3" fill="#FFFFFF">FastBooking</text><text x="195" y="143" font-family="Inter,Arial,sans-serif" font-size="17" letter-spacing="5" fill="#C5D0E0">HOTELS ONLINE</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1740" height="330" viewBox="0 0 1740 330" role="img" aria-label="FastBooking">
+<g transform="translate(10 28) scale(1.02)"><defs>
+  <linearGradient id="hotelBlue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2585FF"/>
+    <stop offset="1" stop-color="#1769F5"/>
+  </linearGradient>
+  <linearGradient id="pinBlue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2585FF"/>
+    <stop offset="1" stop-color="#1769F5"/>
+  </linearGradient>
+</defs>
+<!-- left wing -->
+<path d="M27 116 L87 81 L87 209 L27 231 Z" fill="url(#hotelBlue)"/>
+<!-- main hotel: two visible faces -->
+<path d="M87 47 L158 7 L158 231 L87 209 Z" fill="url(#hotelBlue)"/>
+<path d="M158 7 L229 47 L229 232 L158 231 Z" fill="#1769F5"/>
+<!-- roof edge / architectural separation -->
+<path d="M87 47 L158 7 L229 47" fill="none" stroke="#2585FF" stroke-width="5" stroke-linejoin="round"/>
+<!-- left wing windows -->
+<g fill="#FFFFFF" opacity=".98">
+  <path d="M43 127 L66 114 L66 137 L43 150 Z"/>
+  <path d="M43 166 L66 153 L66 176 L43 189 Z"/>
+  <!-- front face windows -->
+  <path d="M105 72 L130 58 L130 84 L105 98 Z"/>
+  <path d="M105 116 L130 102 L130 128 L105 142 Z"/>
+  <path d="M105 160 L130 146 L130 172 L105 186 Z"/>
+  <!-- right face windows -->
+  <path d="M176 59 L199 72 L199 98 L176 85 Z"/>
+  <path d="M176 105 L199 118 L199 144 L176 131 Z"/>
+  <path d="M176 151 L199 164 L199 190 L176 177 Z"/>
+</g>
+<!-- lower doorway -->
+<path d="M137 176 L158 164 L158 231 L137 224 Z" fill="#FFFFFF"/>
+<path d="M137 176 L158 164 L158 231" fill="none" stroke="#1769F5" stroke-width="4"/>
+<!-- location pin overlaps lower-right building edge -->
+<path d="M244 139 C244 111 266 91 291 98 C316 105 325 133 312 155 L280 204 Z"
+      transform="translate(-22 0)" fill="url(#pinBlue)"/>
+<circle cx="268" cy="132" r="13" fill="#FFFFFF"/>
+<!-- travel path / underline -->
+<path d="M8 247 C57 219 100 216 143 228 C178 238 204 254 237 250 C253 248 265 242 276 235
+         C249 263 215 269 178 260 C129 249 92 236 54 241 C37 243 22 247 8 254 Z"
+      fill="#2585FF"/>
+</g>
+<text x="330" y="221" fill="#FFFFFF" font-family="Inter, Manrope, Arial, sans-serif" font-size="164" font-weight="750" letter-spacing="-7">FastBooking</text>
+</svg>

@@ -2,7 +2,7 @@
 import { ReactNode } from "react";
 
 /** Tiny inline trend line for KPI tiles. */
-export function Sparkline({ values, width = 104, height = 34, color = "#1463E8" }: {
+export function Sparkline({ values, width = 104, height = 34, color = "#1769F5" }: {
   values: number[]; width?: number; height?: number; color?: string;
 }) {
   if (values.length < 2) return <svg width={width} height={height} />;
@@ -19,7 +19,7 @@ export function Sparkline({ values, width = 104, height = 34, color = "#1463E8" 
 }
 
 /** Responsive area/line chart with light grid + axis labels (deHertz-style). */
-export function AreaLine({ data, height = 240, color = "#1463E8", prefix = "" }: {
+export function AreaLine({ data, height = 240, color = "#1769F5", prefix = "" }: {
   data: { label: string; value: number }[]; height?: number; color?: string; prefix?: string;
 }) {
   const w = 600, padL = 40, padR = 10, padT = 12, padB = 26;
@@ -89,7 +89,7 @@ export function Donut({ segments, size = 148, thickness = 18, center }: {
 }
 
 /** A minimal vertical bar chart (pixel heights so bars render reliably). */
-export function Bars({ data, height = 180, color = "#1463E8" }: {
+export function Bars({ data, height = 180, color = "#1769F5" }: {
   data: { label: string; value: number }[]; height?: number; color?: string;
 }) {
   const max = Math.max(1, ...data.map((d) => d.value));

@@ -116,7 +116,7 @@ export default function DashboardPage() {
             segments={[
               { label: "Completed", value: d?.completed ?? 0, color: "#059669" },
               { label: "Cancelled", value: d?.cancelled ?? 0, color: "#DC2626" },
-              { label: "Scheduled & other", value: other, color: "#1463E8" },
+              { label: "Scheduled & other", value: other, color: "#1769F5" },
             ]}
             center={<div><div className="text-[22px] font-semibold text-coal">{d?.appointments ?? 0}</div><div className="text-[11px] text-ash">total</div></div>}
           />
