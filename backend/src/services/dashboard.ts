@@ -28,3 +28,38 @@ export async function getDashboard(req: Request, opts: { from?: Date; to?: Date;
     upcomingAppointments: upcoming,
   };
 }
+
+/** Per-day appointments + revenue for the last `days` days, with deltas vs the previous window. */
+export async function getTrends(req: Request, days: number) {
+  const scope = scopeFilter(AppointmentModel, req) as Record<string, unknown>;
+  const now = new Date();
+  const start = new Date(now);
+  start.setUTCDate(start.getUTCDate() - days * 2 + 1);
+  start.setUTCHours(0, 0, 0, 0);
+
+  const rows: { _id: string; appointments: number; revenue: number }[] = await AppointmentModel.aggregate([
+    { $match: { ...scope, status: { $ne: AppointmentStatus.CANCELLED }, start: { $gte: start } } },
+    { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$start", timezone: "UTC" } }, appointments: { $sum: 1 }, revenue: { $sum: "$amountPaid" } } },
+  ]);
+  const map = new Map(rows.map((r) => [r._id, r]));
+
+  const series: { date: string; appointments: number; revenue: number }[] = [];
+  let curA = 0, curR = 0, prevA = 0, prevR = 0;
+  for (let i = days * 2 - 1; i >= 0; i--) {
+    const d = new Date(now);
+    d.setUTCDate(d.getUTCDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const row = map.get(key) ?? { appointments: 0, revenue: 0 };
+    if (i < days) { series.push({ date: key, appointments: row.appointments, revenue: row.revenue }); curA += row.appointments; curR += row.revenue; }
+    else { prevA += row.appointments; prevR += row.revenue; }
+  }
+  const pct = (c: number, p: number) => (p === 0 ? (c > 0 ? 100 : 0) : Math.round(((c - p) / p) * 100));
+  return {
+    days,
+    series,
+    deltas: {
+      appointments: { current: curA, previous: prevA, pct: pct(curA, prevA) },
+      revenue: { current: curR, previous: prevR, pct: pct(curR, prevR) },
+    },
+  };
+}
