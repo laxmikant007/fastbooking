@@ -10,6 +10,7 @@ const appointmentSchema = new Schema(
   {
     businessId: { type: Schema.Types.ObjectId, ref: "Business", required: true },
     branchId: { type: Schema.Types.ObjectId, ref: "Branch", required: true },
+    groupId: { type: String, index: true }, // links multi-service appointments booked together
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
     employeeId: { type: Schema.Types.ObjectId, ref: "Employee", required: true },
     resourceIds: { type: [Schema.Types.ObjectId], ref: "Resource", default: [] },

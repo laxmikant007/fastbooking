@@ -8,6 +8,7 @@ import employeeRoute from "@/modules/employee/employee.route";
 import resourceRoute from "@/modules/resource/resource.route";
 import customerRoute from "@/modules/customer/customer.route";
 import availabilityRoute from "@/modules/availability/availability.route";
+import bookingRoute from "@/modules/booking/booking.route";
 
 /** Aggregate API router. Each module mounts here; grows per implementation phase. */
 export const apiRouter = Router();
@@ -21,3 +22,4 @@ apiRouter.use("/employees", employeeRoute);
 apiRouter.use("/resources", resourceRoute);
 apiRouter.use("/customers", customerRoute);
 apiRouter.use("/availability", availabilityRoute);
+apiRouter.use("/bookings", bookingRoute);

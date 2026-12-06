@@ -12,6 +12,8 @@ const reservationSchema = new Schema(
   {
     businessId: { type: Schema.Types.ObjectId, ref: "Business", required: true },
     branchId: { type: Schema.Types.ObjectId, ref: "Branch", required: true },
+    groupId: { type: String, index: true }, // links multi-service items of one booking
+    totalPrice: { type: Number, default: 0 },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer" },
     employeeId: { type: Schema.Types.ObjectId, ref: "Employee", required: true },
     resourceIds: { type: [Schema.Types.ObjectId], ref: "Resource", default: [] },
