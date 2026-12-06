@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { Types } from "mongoose";
-import { CustomerModel, AppointmentModel, NotificationModel } from "@/models";
+import { z } from "zod";
+import { CustomerModel, AppointmentModel, NotificationModel, UserModel } from "@/models";
 import { authGuard } from "@/middlewares/auth";
+import { validateBody } from "@/middlewares/validate";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 
@@ -24,6 +26,12 @@ router.get("/appointments", asyncHandler(async (req, res) => {
   const customer = await myCustomer(req);
   const appts = customer ? await AppointmentModel.find({ customerId: customer._id }).sort({ start: -1 }).lean() : [];
   sendResponse(res, appts);
+}));
+
+/** Register a web-push (FCM) device token for the logged-in user. */
+router.post("/device-token", validateBody(z.object({ token: z.string().min(1) })), asyncHandler(async (req, res) => {
+  await UserModel.updateOne({ _id: req.auth!.userId }, { $addToSet: { fcmTokens: req.body.token } });
+  sendResponse(res, { registered: true });
 }));
 
 router.get("/notifications", asyncHandler(async (req, res) => {

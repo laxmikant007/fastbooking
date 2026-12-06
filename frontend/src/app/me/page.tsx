@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Card, StatusPill, Button, Spinner } from "@/components/ui";
+import { PushRegistrar } from "@/components/PushRegistrar";
 
 interface Appt { _id: string; start: string; end: string; status: string; totalPrice: number; services: { name: string }[] }
 
@@ -25,6 +26,7 @@ export default function CustomerPortal() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
+      <PushRegistrar />
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">My appointments</h1>

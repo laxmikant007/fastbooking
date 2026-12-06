@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
+import { PushRegistrar } from "@/components/PushRegistrar";
 
 const NAV = [
   ["/dashboard", "Overview"],
@@ -43,6 +44,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
       <main className="flex-1 overflow-x-hidden p-6">{children}</main>
+      <PushRegistrar />
     </div>
   );
 }
