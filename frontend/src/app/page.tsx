@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Fraunces } from "next/font/google";
+import { inter, fraunces } from "./fonts";
 import { Nav } from "@/components/home/Nav";
 import { Hero } from "@/components/home/Hero";
 import { BookingSearch } from "@/components/home/BookingSearch";
@@ -10,9 +10,6 @@ import { Industries } from "@/components/home/Industries";
 import { Trust } from "@/components/home/Trust";
 import { FinalCTA } from "@/components/home/FinalCTA";
 import { Footer } from "@/components/home/Footer";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", weight: ["400", "500"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "FastBooking — The operating system for service businesses",

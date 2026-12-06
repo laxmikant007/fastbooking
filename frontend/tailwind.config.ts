@@ -4,26 +4,27 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // dark app theme (unchanged — used by /book, /login, dashboards)
-        ink: { DEFAULT: "#0a0e14", 800: "#0f1520", 700: "#161d2b", 600: "#1e2738" },
-        line: "#263142",
-        mute: "#8a97aa",
-        acc: { DEFAULT: "#4ade80", dim: "#22c55e" },
-        // marketing site (white editorial theme)
+        // white editorial / app theme
         paper: "#FFFFFF",
         mist: "#F7F8F7",
         coal: "#171A18",
         ash: "#737A75",
         hair: { DEFAULT: "#E6E8E6", strong: "#D7DAD7" },
-        emer: { DEFAULT: "#0C7A55", dark: "#0A6145", tint: "#EAF5EF", ink: "#0A4D37" },
-        night: "#141714",
+        night: "#0B1730", // brand dark navy (footer, dark panels)
+        // brand blue (FastBooking logo #1463E8)
+        brand: { DEFAULT: "#1463E8", dark: "#0F52C2", tint: "#E8F0FE", ink: "#0B3E99" },
+        emer: { DEFAULT: "#1463E8", dark: "#0F52C2", tint: "#E8F0FE", ink: "#0B3E99" }, // alias used by marketing components
+        // legacy app tokens remapped to the light theme so existing classes re-skin
+        ink: { DEFAULT: "#171A18", 800: "#F7F8F7", 700: "#F1F2F1", 600: "#E9EBE9" },
+        line: "#E6E8E6",
+        mute: "#737A75",
+        acc: { DEFAULT: "#1463E8", dim: "#0F52C2" },
       },
       fontFamily: {
-        // vars are only defined on the marketing homepage; app pages fall back to system
         sans: ["var(--font-inter, ui-sans-serif)", "system-ui", "sans-serif"],
         serif: ["var(--font-fraunces, Georgia)", "serif"],
       },
-      borderRadius: { xl: "14px", "2xl": "20px" },
+      borderRadius: { xl: "14px", "2xl": "18px" },
       boxShadow: {
         hair: "0 1px 2px rgb(23 26 24 / 0.04)",
         card: "0 1px 2px rgb(23 26 24 / 0.04), 0 10px 30px -22px rgb(23 26 24 / 0.18)",

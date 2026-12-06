@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import clsx from "clsx";
 import { btn } from "./primitives";
+import { Logo } from "@/components/Logo";
 
 const LINKS = [
   { label: "Platform", href: "#showcase" },
@@ -26,9 +27,8 @@ export function Nav() {
   return (
     <header className={clsx("sticky top-0 z-50 bg-white/85 backdrop-blur transition-shadow", scrolled ? "border-b border-hair shadow-hair" : "border-b border-transparent")}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-emer text-[15px] font-bold text-white">F</span>
-          <span className="text-[17px] font-semibold tracking-tight text-coal">FastBooking</span>
+        <Link href="/" className="flex items-center" aria-label="FastBooking home">
+          <Logo className="h-7" />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">

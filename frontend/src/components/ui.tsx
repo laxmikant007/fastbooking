@@ -41,16 +41,16 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  CONFIRMED: "bg-acc/15 text-acc",
-  COMPLETED: "bg-sky-500/15 text-sky-300",
-  CANCELLED: "bg-rose-500/15 text-rose-300",
-  NO_SHOW: "bg-amber-500/15 text-amber-300",
-  PENDING: "bg-slate-500/20 text-slate-300",
+  CONFIRMED: "bg-brand/10 text-brand",
+  COMPLETED: "bg-emerald-50 text-emerald-700",
+  CANCELLED: "bg-red-50 text-red-600",
+  NO_SHOW: "bg-amber-50 text-amber-700",
+  PENDING: "bg-mist text-ash ring-1 ring-inset ring-hair",
 };
 export function StatusPill({ status }: { status: string }) {
-  return <span className={clsx("pill", STATUS_COLORS[status] ?? "bg-slate-500/20 text-slate-300")}>{status}</span>;
+  return <span className={clsx("pill", STATUS_COLORS[status] ?? "bg-mist text-ash")}>{status}</span>;
 }
 
 export function Spinner() {
-  return <div className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-acc" />;
+  return <div className="h-5 w-5 animate-spin rounded-full border-2 border-hair border-t-brand" />;
 }

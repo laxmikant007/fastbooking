@@ -36,8 +36,7 @@ export default function CalendarPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Calendar</h1>
+      <div className="mb-5 flex items-center justify-end">
         <div className="flex items-center gap-2 text-sm">
           <Button variant="ghost" onClick={() => setAnchor((a) => { const n = new Date(a); n.setDate(n.getDate() - 7); return n; })}>←</Button>
           <span className="text-mute">{anchor.toLocaleDateString()} – {days[6].toLocaleDateString()}</span>

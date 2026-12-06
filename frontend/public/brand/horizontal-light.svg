@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 180"><g transform="translate(28 25) scale(1.05)">
+    <g transform="translate(0,0)">
+      <path fill="#1463E8" d="M18 82 C23 49 37 19 67 12 L124 12 C118 31 106 42 88 42 L61 42
+        C52 42 45 48 41 58 L91 58 C82 74 69 83 49 83 L34 83
+        C29 95 26 107 24 119 L2 119 C5 106 10 92 18 82 Z"/>
+      <path fill="#FFFFFF" d="M42 64 H82 C78 72 71 77 60 77 H42 Z"/>
+      <path fill="#FFFFFF" d="M42 59 H49 V70 H42 Z"/>
+      <path fill="#FFFFFF" d="M49 65 H78 C82 65 85 68 85 72 V77 H49 Z"/>
+      <path fill="#FFFFFF" d="M48 77 H88 V81 H48 Z"/>
+    </g></g><text x="190" y="105" font-family="Inter,Manrope,Arial,sans-serif" font-size="76" font-weight="700" letter-spacing="-3" fill="#101C33">FastBooking</text><text x="195" y="143" font-family="Inter,Arial,sans-serif" font-size="17" letter-spacing="5" fill="#687386">HOTELS ONLINE</text></svg>

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Card, StatusPill, Button, Spinner } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 import { PushRegistrar } from "@/components/PushRegistrar";
 
 interface Appt { _id: string; start: string; end: string; status: string; totalPrice: number; services: { name: string }[] }
@@ -35,8 +36,9 @@ export default function CustomerPortal() {
   async function cancel(id: string) { await api.post(`/bookings/${id}/cancel`, {}); refetch(); }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="mx-auto max-w-3xl px-6 py-8">
       <PushRegistrar />
+      <Link href="/" className="mb-7 inline-block"><Logo className="h-7" /></Link>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">My appointments</h1>
@@ -66,7 +68,7 @@ export default function CustomerPortal() {
               </div>
               <div className="flex items-center gap-3">
                 <StatusPill status={a.status} />
-                <button onClick={() => cancel(a._id)} className="text-xs text-rose-400 hover:underline">Cancel</button>
+                <button onClick={() => cancel(a._id)} className="text-xs text-red-600 hover:underline">Cancel</button>
               </div>
             </div>
           ))}

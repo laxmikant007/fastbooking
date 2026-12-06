@@ -30,7 +30,6 @@ export default function ManagePage() {
 
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-semibold">Manage</h1>
       <div className="mb-4 flex gap-2">
         {(["branches", "services", "employees"] as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`pill border capitalize ${tab === t ? "border-acc bg-acc/15 text-acc" : "border-line text-mute"}`}>{t}</button>
@@ -48,7 +47,7 @@ export default function ManagePage() {
           <h2 className="mb-3 text-lg font-medium">Add {tab.slice(0, -1)}</h2>
           <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
           {tab === "employees" && <p className="mt-2 text-xs text-mute">Assign branches/services after creation (API supports full config).</p>}
-          {err && <p className="mt-2 text-sm text-rose-400">{err}</p>}
+          {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
           <Button className="mt-4 w-full" disabled={!name} onClick={create}>Create</Button>
         </Card>
       </div>

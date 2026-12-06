@@ -4,6 +4,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Button, Card, Select, Spinner } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 interface Named { _id: string; name: string }
 interface Service { _id: string; name: string; basePrice: number; durationMin: number }
@@ -120,12 +121,15 @@ export default function BookPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Book an appointment</h1>
-        <Link href="/" className="text-sm text-mute hover:text-acc">Home</Link>
+    <main className="min-h-screen bg-mist pb-16">
+      <div className="mx-auto flex max-w-2xl items-center justify-between px-6 py-5">
+        <Link href="/"><Logo className="h-7" /></Link>
+        <Link href="/" className="text-[14px] text-ash transition hover:text-coal">Home</Link>
       </div>
-      <Card className="space-y-4">
+      <div className="mx-auto max-w-2xl px-6">
+        <h1 className="font-serif text-[30px] font-normal tracking-tight text-coal">Book an appointment</h1>
+        <p className="mb-5 mt-1 text-[14px] text-ash">Pick a business, location, service and time.</p>
+      <Card className="space-y-4 p-6">
         <Select label="Business" value={businessId} onChange={(e) => setBusinessId(e.target.value)}>
           <option value="">Select a business…</option>
           {businesses.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
@@ -158,7 +162,7 @@ export default function BookPage() {
             <div className="flex flex-wrap gap-2">
               {slots.map((s) => (
                 <button key={s.start + s.employeeId} onClick={() => setSlot(s)}
-                  className={`pill border ${slot === s ? "border-acc bg-acc/15 text-acc" : "border-line text-slate-200 hover:border-acc/50"}`}>
+                  className={`pill border ${slot === s ? "border-acc bg-acc/15 text-acc" : "border-line text-coal hover:border-acc/50"}`}>
                   {fmt(s.start)}
                 </button>
               ))}
@@ -176,10 +180,11 @@ export default function BookPage() {
             <Button className="mt-4 w-full" onClick={book} disabled={status === "booking"}>
               {status === "booking" ? "Processing…" : user ? "Confirm & pay (test)" : "Sign in above, then confirm"}
             </Button>
-            {msg && <p className="mt-2 text-sm text-rose-400">{msg}</p>}
+            {msg && <p className="mt-2 text-sm text-red-600">{msg}</p>}
           </div>
         )}
       </Card>
+      </div>
     </main>
   );
 }
@@ -196,7 +201,7 @@ function InlineLogin({ onLogin }: { onLogin: (e: string, p: string) => Promise<u
         <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="password" />
         <Button variant="ghost" onClick={async () => { try { await onLogin(email, password); } catch (e) { setErr((e as Error).message); } }}>Sign in</Button>
       </div>
-      {err && <p className="mt-1 text-xs text-rose-400">{err}</p>}
+      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
     </div>
   );
 }

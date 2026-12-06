@@ -23,8 +23,7 @@ export default function AppointmentsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Appointments</h1>
+      <div className="mb-5 flex items-center justify-end">
         <div className="w-48"><Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           {STATUSES.map((s) => <option key={s} value={s}>{s || "All statuses"}</option>)}
         </Select></div>
@@ -42,7 +41,7 @@ export default function AppointmentsPage() {
                   <td><StatusPill status={a.status} /></td>
                   <td>₹{a.totalPrice}</td>
                   <td>₹{a.amountPaid}</td>
-                  <td className="text-right">{a.status !== "CANCELLED" && <button onClick={() => cancel(a._id)} className="text-xs text-rose-400 hover:underline">Cancel</button>}</td>
+                  <td className="text-right">{a.status !== "CANCELLED" && <button onClick={() => cancel(a._id)} className="text-xs text-red-600 hover:underline">Cancel</button>}</td>
                 </tr>
               ))}
             </tbody>

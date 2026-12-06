@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 
 const COLS: { heading: string; links: { label: string; href: string }[] }[] = [
   { heading: "Platform", links: [
@@ -30,10 +31,7 @@ export function Footer() {
       <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div className="max-w-xs">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-emer text-[15px] font-bold text-white">F</span>
-              <span className="text-[17px] font-semibold tracking-tight">FastBooking</span>
-            </div>
+            <Logo dark className="h-8" />
             <p className="mt-4 text-[14px] leading-relaxed text-white/60">
               One platform to run multi-location service businesses — and a faster way for customers to book.
             </p>

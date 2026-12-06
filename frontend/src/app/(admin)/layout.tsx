@@ -1,49 +1,105 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { LayoutGrid, CalendarCheck, CalendarDays, Settings2, BarChart3, LogOut, Menu, X } from "lucide-react";
+import clsx from "clsx";
 import { useAuth } from "@/lib/auth";
 import { Spinner } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 import { PushRegistrar } from "@/components/PushRegistrar";
 
-const NAV = [
-  ["/dashboard", "Overview"],
-  ["/appointments", "Appointments"],
-  ["/calendar", "Calendar"],
-  ["/manage", "Manage"],
-  ["/reports", "Reports"],
+const NAV: { href: string; label: string; icon: typeof LayoutGrid }[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutGrid },
+  { href: "/appointments", label: "Appointments", icon: CalendarCheck },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/manage", label: "Manage", icon: Settings2 },
+  { href: "/reports", label: "Reports", icon: BarChart3 },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && (!user || user.role === "CUSTOMER")) router.replace("/login");
   }, [loading, user, router]);
+  useEffect(() => { setOpen(false); }, [pathname]);
 
-  if (loading || !user) return <div className="flex min-h-screen items-center justify-center"><Spinner /></div>;
+  if (loading || !user) return <div className="flex min-h-screen items-center justify-center bg-mist"><Spinner /></div>;
+
+  const title = NAV.find((n) => n.href === pathname)?.label ?? "Overview";
+  const initials = (user.name || user.email || "U").slice(0, 2).toUpperCase();
+
+  const SidebarInner = (
+    <>
+      <div className="flex h-16 items-center px-5">
+        <Link href="/dashboard" aria-label="FastBooking"><Logo className="h-7" /></Link>
+      </div>
+      <div className="px-3">
+        <div className="px-3 pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ash">Workspace</div>
+        <nav className="space-y-0.5">
+          {NAV.map((n) => {
+            const active = pathname === n.href;
+            return (
+              <Link key={n.href} href={n.href}
+                className={clsx("flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition",
+                  active ? "bg-brand/10 font-medium text-brand" : "text-coal/70 hover:bg-mist hover:text-coal")}>
+                <n.icon className={clsx("h-[18px] w-[18px]", active ? "text-brand" : "text-ash")} />
+                {n.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+      <div className="mt-auto border-t border-hair p-3">
+        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-[12px] font-semibold text-brand">{initials}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13px] font-medium text-coal">{user.name || user.email}</div>
+            <div className="truncate text-[11px] text-ash">{user.role.replace("_", " ")}</div>
+          </div>
+          <button onClick={() => { logout(); router.push("/login"); }} aria-label="Sign out" className="grid h-8 w-8 place-items-center rounded-lg text-ash transition hover:bg-mist hover:text-red-600">
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </>
+  );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-60 shrink-0 border-r border-line bg-ink-800/50 p-4 sm:block">
-        <Link href="/dashboard" className="text-lg font-semibold">Fast<span className="text-acc">Booking</span></Link>
-        <nav className="mt-6 space-y-1">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href}
-              className={`block rounded-lg px-3 py-2 text-sm ${pathname === href ? "bg-acc/15 text-acc" : "text-mute hover:bg-ink-700 hover:text-slate-100"}`}>
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-8 border-t border-line pt-4 text-xs text-mute">
-          <div className="text-slate-300">{user.name || user.email}</div>
-          <div className="mt-0.5">{user.role}</div>
-          <button onClick={() => { logout(); router.push("/login"); }} className="mt-3 text-rose-400 hover:underline">Sign out</button>
+    <div className="min-h-screen bg-mist">
+      {/* sidebar (fixed on md+) */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-hair bg-white md:flex">{SidebarInner}</aside>
+
+      {/* mobile off-canvas */}
+      {open && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div className="absolute inset-0 bg-coal/30" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-64 flex-col border-r border-hair bg-white">{SidebarInner}</aside>
         </div>
-      </aside>
-      <main className="flex-1 overflow-x-hidden p-6">{children}</main>
+      )}
+
+      <div className="md:pl-64">
+        {/* top bar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-hair bg-white/85 px-5 backdrop-blur">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setOpen(true)} className="grid h-9 w-9 place-items-center rounded-lg border border-hair text-coal md:hidden" aria-label="Menu">
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <h1 className="text-[17px] font-semibold tracking-tight text-coal">{title}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-medium text-emerald-700 sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Live
+            </span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/10 text-[12px] font-semibold text-brand">{initials}</span>
+          </div>
+        </header>
+        <main className="mx-auto max-w-[1200px] p-5 sm:p-6 lg:p-8">{children}</main>
+      </div>
       <PushRegistrar />
     </div>
   );
