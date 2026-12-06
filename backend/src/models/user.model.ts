@@ -10,6 +10,7 @@ const userSchema = new Schema(
     email: { type: String, required: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     googleId: { type: String, index: true }, // set when the account signed in with Google
+    avatarUrl: { type: String }, // profile photo (e.g. from Google)
     allowedBranchIds: { type: [Schema.Types.ObjectId], ref: "Branch", default: [] },
     fcmTokens: { type: [String], default: [] }, // web-push device tokens (FCM)
     isActive: { type: Boolean, default: true },

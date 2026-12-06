@@ -13,18 +13,22 @@ const googleClient = new OAuth2Client(env.googleClientId);
 
 function tokenFor(user: {
   _id: Types.ObjectId; businessId?: Types.ObjectId | null; role: string; allowedBranchIds?: Types.ObjectId[];
+  name?: string; email?: string; avatarUrl?: string | null;
 }): string {
   const payload: JwtPayload = {
     userId: String(user._id),
     businessId: user.businessId ? String(user.businessId) : null,
     role: user.role as Role,
     allowedBranchIds: (user.allowedBranchIds ?? []).map(String),
+    name: user.name,
+    email: user.email,
+    avatarUrl: user.avatarUrl ?? undefined,
   };
   return signToken(payload);
 }
 
-function publicUser(u: { _id: Types.ObjectId; name: string; email: string; role: string; businessId?: Types.ObjectId | null }) {
-  return { id: String(u._id), name: u.name, email: u.email, role: u.role, businessId: u.businessId ? String(u.businessId) : null };
+function publicUser(u: { _id: Types.ObjectId; name: string; email: string; role: string; businessId?: Types.ObjectId | null; avatarUrl?: string | null }) {
+  return { id: String(u._id), name: u.name, email: u.email, role: u.role, businessId: u.businessId ? String(u.businessId) : null, avatarUrl: u.avatarUrl ?? null };
 }
 
 export async function register(input: RegisterInput) {
@@ -69,10 +73,11 @@ export async function loginWithGoogle(idToken: string) {
   if (!user) {
     user = await UserModel.create({
       name: payload.name || email, email, passwordHash: await hashPassword(randomUUID()),
-      role: Role.CUSTOMER, googleId: payload.sub,
+      role: Role.CUSTOMER, googleId: payload.sub, avatarUrl: payload.picture,
     });
-  } else if (!user.googleId && payload.sub) {
+  } else if (payload.sub && (!user.googleId || (payload.picture && user.avatarUrl !== payload.picture))) {
     user.googleId = payload.sub;
+    if (payload.picture) user.avatarUrl = payload.picture;
     await user.save();
   }
   if (!user.isActive) throw ApiError.forbidden("Account disabled");

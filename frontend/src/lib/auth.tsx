@@ -8,6 +8,7 @@ export interface AuthUser {
   email: string;
   role: string;
   businessId: string | null;
+  avatarUrl?: string | null;
 }
 interface AuthState {
   user: AuthUser | null;
@@ -23,7 +24,7 @@ const Ctx = createContext<AuthState | null>(null);
 function decode(token: string): AuthUser | null {
   try {
     const p = JSON.parse(atob(token.split(".")[1]));
-    return { id: p.userId, name: p.name ?? "", email: p.email ?? "", role: p.role, businessId: p.businessId ?? null };
+    return { id: p.userId, name: p.name ?? "", email: p.email ?? "", role: p.role, businessId: p.businessId ?? null, avatarUrl: p.avatarUrl ?? null };
   } catch {
     return null;
   }

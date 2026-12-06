@@ -7,6 +7,10 @@ export interface JwtPayload {
   businessId: string | null;
   role: Role;
   allowedBranchIds: string[];
+  // Display claims so the client can render the user after a reload (decoded from the token).
+  name?: string;
+  email?: string;
+  avatarUrl?: string;
 }
 
 export function signToken(payload: JwtPayload): string {

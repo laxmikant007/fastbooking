@@ -1,10 +1,16 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CalendarCheck, User, LogOut, ChevronDown } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
+
+function Avatar({ url, initials, size = "h-7 w-7" }: { url?: string | null; initials: string; size?: string }) {
+  if (url) return <img src={url} alt="" referrerPolicy="no-referrer" className={`${size} rounded-full object-cover`} />;
+  return <span className={`grid ${size} place-items-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand`}>{initials}</span>;
+}
 
 export function CustomerNav() {
   const { user, logout } = useAuth();
@@ -17,6 +23,7 @@ export function CustomerNav() {
     return () => document.removeEventListener("mousedown", h);
   }, []);
   const initials = (user?.name || user?.email || "U").slice(0, 2).toUpperCase();
+  const firstName = user?.name ? user.name.split(" ")[0] : user?.email?.split("@")[0] || "Account";
 
   return (
     <header className="sticky top-0 z-40 border-b border-hair bg-white/90 backdrop-blur">
@@ -32,15 +39,18 @@ export function CustomerNav() {
           </Link>
           <div className="relative" ref={ref}>
             <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 rounded-full border border-hair py-1 pl-3 pr-1.5 transition hover:shadow-hair">
-              <span className="hidden text-[13px] font-medium text-coal sm:block">{(user?.name || "Account").split(" ")[0]}</span>
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-brand/10 text-[11px] font-semibold text-brand">{initials}</span>
+              <span className="hidden max-w-[120px] truncate text-[13px] font-medium text-coal sm:block">{firstName}</span>
+              <Avatar url={user?.avatarUrl} initials={initials} />
               <ChevronDown className="h-3.5 w-3.5 text-ash" />
             </button>
             {open && (
               <div className="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-xl border border-hair bg-white py-1 shadow-float">
-                <div className="border-b border-hair px-4 py-3">
-                  <div className="truncate text-[13px] font-semibold text-coal">{user?.name || "Guest"}</div>
-                  <div className="truncate text-[12px] text-ash">{user?.email}</div>
+                <div className="flex items-center gap-3 border-b border-hair px-4 py-3">
+                  <Avatar url={user?.avatarUrl} initials={initials} size="h-9 w-9" />
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-semibold text-coal">{user?.name || "Guest"}</div>
+                    <div className="truncate text-[12px] text-ash">{user?.email}</div>
+                  </div>
                 </div>
                 <MenuLink href="/me/profile" icon={User} label="My profile" />
                 <MenuLink href="/me/bookings" icon={CalendarCheck} label="My bookings" />
