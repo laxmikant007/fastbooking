@@ -6,8 +6,8 @@ import {
 import { AppointmentStatus } from "@/constants/enums";
 import { env } from "@/config/env";
 import { withLocks, slotKey } from "@/utils/lock";
-import { overlaps } from "@/utils/interval";
 import { ApiError } from "@/utils/apiError";
+import { emitAppointment } from "@/sockets";
 
 const LOCK_TTL_MS = 5_000;
 
@@ -127,6 +127,9 @@ export async function confirm(groupId: string, paymentId?: string) {
       appointments = await AppointmentModel.create(docs, { session });
       await ReservationModel.deleteMany({ groupId }).session(session);
     });
+    for (const a of appointments as Array<{ businessId: unknown; branchId: unknown; _id: unknown }>) {
+      emitAppointment("confirmed", a);
+    }
     return appointments;
   } finally {
     await session.endSession();
@@ -145,6 +148,7 @@ export async function cancel(appointmentId: string) {
   const feeCharged = hoursUntil >= windowH ? 0 : Math.round(appt.totalPrice * (feePct / 100));
   appt.status = AppointmentStatus.CANCELLED;
   await appt.save();
+  emitAppointment("cancelled", appt);
   return { cancelled: true, feeCharged, appointment: appt };
 }
 
