@@ -1,0 +1,51 @@
+{
+  "info": {
+    "name": "FastBooking API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Multi-tenant service booking & business management platform."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "businessId", "value": "" },
+    { "key": "branchId", "value": "" },
+    { "key": "serviceId", "value": "" },
+    { "key": "groupId", "value": "" }
+  ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/auth/login", "body": { "mode": "raw", "raw": "{\n  \"email\": \"owner0@fastbooking.test\",\n  \"password\": \"Password123!\"\n}" } } },
+        { "name": "Register (customer)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/auth/register", "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Customer\",\n  \"email\": \"new@example.com\",\n  \"password\": \"Password123!\",\n  \"businessId\": \"{{businessId}}\"\n}" } } }
+      ]
+    },
+    {
+      "name": "Public discovery",
+      "item": [
+        { "name": "Businesses", "request": { "method": "GET", "url": "{{baseUrl}}/public/businesses" } },
+        { "name": "Branches of business", "request": { "method": "GET", "url": "{{baseUrl}}/public/businesses/{{businessId}}/branches" } },
+        { "name": "Services of branch", "request": { "method": "GET", "url": "{{baseUrl}}/public/branches/{{branchId}}/services" } },
+        { "name": "Availability", "request": { "method": "GET", "url": "{{baseUrl}}/availability?branchId={{branchId}}&serviceId={{serviceId}}&date=2026-12-10" } }
+      ]
+    },
+    {
+      "name": "Booking",
+      "item": [
+        { "name": "Hold", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/bookings/hold", "body": { "mode": "raw", "raw": "{\n  \"branchId\": \"{{branchId}}\",\n  \"customerId\": \"<customerId>\",\n  \"items\": [{ \"serviceId\": \"{{serviceId}}\", \"employeeId\": \"<employeeId>\", \"resourceIds\": [], \"slotStart\": \"2026-12-10T10:00:00.000Z\", \"slotEnd\": \"2026-12-10T11:00:00.000Z\" }]\n}" } } },
+        { "name": "Create payment intent", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/payments/intent", "body": { "mode": "raw", "raw": "{\n  \"groupId\": \"{{groupId}}\",\n  \"provider\": \"stripe\"\n}" } } },
+        { "name": "Cancel appointment", "request": { "method": "POST", "url": "{{baseUrl}}/bookings/<appointmentId>/cancel" } }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" } },
+        { "name": "Appointments", "request": { "method": "GET", "url": "{{baseUrl}}/appointments?page=1&pageSize=20" } },
+        { "name": "Branches (CRUD)", "request": { "method": "GET", "url": "{{baseUrl}}/branches" } },
+        { "name": "Revenue report (CSV)", "request": { "method": "GET", "url": "{{baseUrl}}/reports/revenue?format=csv" } }
+      ]
+    }
+  ]
+}
