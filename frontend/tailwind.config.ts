@@ -30,6 +30,12 @@ const config: Config = {
         card: "0 1px 2px rgb(23 26 24 / 0.04), 0 10px 30px -22px rgb(23 26 24 / 0.18)",
         float: "0 24px 60px -32px rgb(23 26 24 / 0.28)",
       },
+      keyframes: {
+        shimmer: { "100%": { transform: "translateX(100%)" } },
+      },
+      animation: {
+        shimmer: "shimmer 1.4s infinite",
+      },
     },
   },
   plugins: [],

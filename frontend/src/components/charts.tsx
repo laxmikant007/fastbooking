@@ -1,6 +1,54 @@
 "use client";
 import { ReactNode } from "react";
 
+/** Tiny inline trend line for KPI tiles. */
+export function Sparkline({ values, width = 104, height = 34, color = "#1463E8" }: {
+  values: number[]; width?: number; height?: number; color?: string;
+}) {
+  if (values.length < 2) return <svg width={width} height={height} />;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * width},${height - ((v - min) / span) * (height - 4) - 2}`);
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible">
+      <polygon points={`0,${height} ${pts.join(" ")} ${width},${height}`} fill={color} fillOpacity={0.1} />
+      <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Responsive area/line chart with light grid + axis labels (deHertz-style). */
+export function AreaLine({ data, height = 240, color = "#1463E8", prefix = "" }: {
+  data: { label: string; value: number }[]; height?: number; color?: string; prefix?: string;
+}) {
+  const w = 600, padL = 40, padR = 10, padT = 12, padB = 26;
+  const n = data.length;
+  const max = Math.max(1, ...data.map((d) => d.value));
+  const x = (i: number) => padL + (i / (n - 1 || 1)) * (w - padL - padR);
+  const y = (v: number) => padT + (1 - v / max) * (height - padT - padB);
+  const line = data.map((d, i) => `${x(i)},${y(d.value)}`).join(" ");
+  const ticks = [0, max / 2, max];
+  const fmt = (v: number) => `${prefix}${v >= 1000 ? `${Math.round(v / 1000)}k` : Math.round(v)}`;
+  return (
+    <svg viewBox={`0 0 ${w} ${height}`} className="w-full" style={{ height }} preserveAspectRatio="none">
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} stroke="#EEF0EE" strokeWidth={1} />
+          <text x={padL - 6} y={y(t) + 3} fontSize={10} fill="#9aa09a" textAnchor="end">{fmt(t)}</text>
+        </g>
+      ))}
+      <polygon points={`${padL},${y(0)} ${line} ${x(n - 1)},${y(0)}`} fill={color} fillOpacity={0.09} />
+      <polyline points={line} fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+      {data.map((d, i) =>
+        i === 0 || i === n - 1 || i === Math.floor(n / 2) ? (
+          <text key={i} x={x(i)} y={height - 8} fontSize={10} fill="#9aa09a" textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"}>{d.label}</text>
+        ) : null,
+      )}
+    </svg>
+  );
+}
+
 /** A clean SVG donut chart with a center label. No dependencies. */
 export function Donut({ segments, size = 148, thickness = 18, center }: {
   segments: { label: string; value: number; color: string }[];
