@@ -8,6 +8,8 @@ import { ChevronRight, MapPin, Wifi, Car, Utensils, Waves, Wind, Coffee, Dumbbel
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { HotelDetail, Room, Availability, inr, todayISO, addDaysISO, nights } from "@/lib/hotels";
+import { fetchPaymentMethods, payWithStripe, payWithRazorpay, PaymentMethods } from "@/lib/payment";
+import { PaymentChooser } from "@/components/customer/PaymentChooser";
 import { CustomerNav } from "@/components/customer/CustomerNav";
 import { Rating, StarClass } from "@/components/customer/Stars";
 import { Spinner } from "@/components/ui";
@@ -32,8 +34,11 @@ function HotelDetailInner() {
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [methods, setMethods] = useState<PaymentMethods>({ stripe: true, razorpay: false });
+  const [chooserOpen, setChooserOpen] = useState(false);
 
   useEffect(() => { if (checkOut <= checkIn) setCheckOut(addDaysISO(checkIn, 1)); }, [checkIn, checkOut]);
+  useEffect(() => { fetchPaymentMethods().then(setMethods).catch(() => {}); }, []);
 
   const detailQ = useQuery({ queryKey: ["hotel", id], queryFn: () => api.get<HotelDetail>(`/public/hotels/${id}`), enabled: !!id });
   const room = useMemo(() => detailQ.data?.rooms.find((r) => r._id === roomId), [detailQ.data, roomId]);
@@ -44,18 +49,27 @@ function HotelDetailInner() {
     enabled: !!roomId && nights(checkIn, checkOut) >= 1,
   });
 
-  async function reserve() {
+  function reserve() {
     if (!room) return;
     if (!user) { router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
+    setErr("");
+    const count = (methods.stripe ? 1 : 0) + (methods.razorpay ? 1 : 0);
+    if (count >= 2) { setChooserOpen(true); return; } // ask which they prefer
+    proceed(methods.razorpay ? "razorpay" : "stripe");
+  }
+
+  async function proceed(provider: "razorpay" | "stripe") {
+    if (!room) return;
     setBusy(true); setErr("");
     try {
       const held = await api.post<{ groupId: string }>("/bookings/stay/hold", { roomTypeId: room._id, checkIn, checkOut, rooms, guests });
-      const origin = window.location.origin;
-      const { url } = await api.post<{ url: string }>("/payments/checkout", {
-        groupId: held.groupId, successUrl: `${origin}/me/bookings/?booked=1`, cancelUrl: `${origin}/hotel/?id=${id}`,
-      });
-      window.location.href = url;
-    } catch (e) { setErr((e as Error).message); setBusy(false); }
+      if (provider === "stripe") {
+        await payWithStripe(held.groupId, id); // redirects
+      } else {
+        setChooserOpen(false);
+        await payWithRazorpay(held.groupId, { name: user?.name, email: user?.email, onClose: () => setBusy(false) });
+      }
+    } catch (e) { setErr((e as Error).message); setBusy(false); setChooserOpen(false); }
   }
 
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-white"><Spinner /></div>;
@@ -154,6 +168,9 @@ function HotelDetailInner() {
         </div>
         {err && <p className="mt-1 text-center text-[12px] text-red-600">{err}</p>}
       </div>
+
+      <PaymentChooser open={chooserOpen} total={availQ.data?.total} busy={busy} methods={methods}
+        onPick={(p) => proceed(p)} onClose={() => { if (!busy) setChooserOpen(false); }} />
 
       {lightbox && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setLightbox(null)}>

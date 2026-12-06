@@ -31,14 +31,19 @@ jobs:
     steps:
       - name: Deploy to hermes-1 over SSH (native ARM build)
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: RAZORPAY_KEY_SECRET,RAZORPAY_WEBHOOK_SECRET
           script: |
             set -e
             cd ~/fastbooking
             git pull --ff-only origin main
+            export RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
             docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build mongo mongo-init redis api
             echo "waiting for health…"
             for i in $(seq 1 20); do

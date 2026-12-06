@@ -52,6 +52,10 @@ services:
       REDIS_URL: redis://fastbooking-redis:6379
       # Public Google OAuth Client ID (used only as the ID-token audience; not a secret).
       GOOGLE_CLIENT_ID: "745335802180-ulld8p5hplndk2vuq453ahg41ghbtvp5.apps.googleusercontent.com"
+      # Razorpay (test). Key ID is public; secret + webhook secret are injected from GitHub secrets at deploy.
+      RAZORPAY_KEY_ID: "rzp_test_bSN70ftzZfwC2m"
+      RAZORPAY_KEY_SECRET: "${RAZORPAY_KEY_SECRET:-}"
+      RAZORPAY_WEBHOOK_SECRET: "${RAZORPAY_WEBHOOK_SECRET:-}"
     ports: ["127.0.0.1:5000:5000"] # loopback only — Cloudflare Tunnel reaches it over the docker network
     networks: [fastbooking]
 

@@ -5,8 +5,10 @@ import { validateBody } from "@/middlewares/validate";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { PaymentProviderName, PaymentType } from "@/constants/enums";
+import crypto from "crypto";
 import { createIntentForGroup, createCheckoutForGroup, processWebhook, handlePaidEvent } from "@/services/payment/service";
 import { env } from "@/config/env";
+import { ApiError } from "@/utils/apiError";
 import { PaymentModel } from "@/models";
 
 const intentSchema = z.object({
@@ -24,6 +26,26 @@ paymentRouter.post(
   validateBody(intentSchema),
   asyncHandler(async (req, res) => {
     const result = await createIntentForGroup({ ...req.body, customerId: req.body.customerId });
+    sendResponse(res, result);
+  }),
+);
+
+const verifySchema = z.object({ groupId: z.string(), orderId: z.string(), paymentId: z.string(), signature: z.string() });
+
+/** POST /api/payments/razorpay/verify — verify the Razorpay handler signature and confirm the booking. */
+paymentRouter.post(
+  "/razorpay/verify",
+  validateBody(verifySchema),
+  asyncHandler(async (req, res) => {
+    if (!env.razorpayKeySecret) throw ApiError.badRequest("Razorpay is not configured");
+    const { groupId, orderId, paymentId, signature } = req.body as Record<string, string>;
+    const expected = crypto.createHmac("sha256", env.razorpayKeySecret).update(`${orderId}|${paymentId}`).digest("hex");
+    const a = Buffer.from(expected), b = Buffer.from(signature);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw ApiError.badRequest("Invalid payment signature");
+    // Confirm via the same idempotent path the webhook uses (safe if the webhook also fires).
+    const result = await handlePaidEvent("razorpay", {
+      id: `verify:${paymentId}`, type: "payment.captured", paid: true, providerRef: orderId, metadata: { groupId },
+    });
     sendResponse(res, result);
   }),
 );

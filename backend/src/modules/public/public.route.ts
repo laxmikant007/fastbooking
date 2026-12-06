@@ -4,9 +4,18 @@ import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { ApiError } from "@/utils/apiError";
 import { listHotels, listDestinations, getHotel, roomAvailability } from "@/services/hotel";
+import { env } from "@/config/env";
 
 /** Unauthenticated discovery endpoints for the public booking portal. */
 const router = Router();
+
+/** Which payment providers are configured on the server (so the client only offers working ones). */
+router.get("/payment-methods", asyncHandler(async (_req, res) => {
+  sendResponse(res, {
+    stripe: Boolean(env.stripeSecretKey),
+    razorpay: Boolean(env.razorpayKeyId && env.razorpayKeySecret),
+  });
+}));
 
 // ---- Hotel marketplace discovery ----
 router.get("/hotels", asyncHandler(async (req, res) => {
