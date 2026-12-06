@@ -10,6 +10,13 @@ export enum Role {
 
 export const ALL_ROLES = Object.values(Role);
 
+/** Every non-customer role (internal staff). */
+export const STAFF_ROLES = [
+  Role.SUPER_ADMIN, Role.BUSINESS_OWNER, Role.BRANCH_MANAGER, Role.RECEPTIONIST, Role.SERVICE_PROVIDER,
+];
+/** Roles allowed to create/modify business configuration. */
+export const MANAGER_ROLES = [Role.SUPER_ADMIN, Role.BUSINESS_OWNER, Role.BRANCH_MANAGER];
+
 /** Roles that administer a business (full business scope). */
 export const BUSINESS_ADMIN_ROLES = [Role.BUSINESS_OWNER] as const;
 /** Roles constrained to their allowedBranchIds. */

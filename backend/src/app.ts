@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { apiRouter } from "@/routes";
+import { mountSwagger } from "@/config/swagger";
 import { errorHandler, notFoundHandler } from "@/middlewares/errorHandler";
 
 /**
@@ -21,6 +22,7 @@ export function buildApp(): Express {
   app.use(express.json({ limit: "1mb" }));
   app.use(rateLimit({ windowMs: 60_000, max: 300, standardHeaders: true, legacyHeaders: false }));
 
+  mountSwagger(app);
   app.use("/api", apiRouter);
 
   app.use(notFoundHandler);

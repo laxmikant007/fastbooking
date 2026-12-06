@@ -25,6 +25,11 @@ export function scopeFilter<T>(model: Model<T>, req: Request, extra: FilterQuery
   if (auth.role === Role.SUPER_ADMIN) return { ...extra };
 
   const filter: Record<string, unknown> = { ...extra };
+  // The Business collection is identified by its own _id (it has no businessId field).
+  if (model.modelName === "Business") {
+    if (auth.businessId) filter._id = new Types.ObjectId(auth.businessId);
+    return filter as FilterQuery<T>;
+  }
   if (model.schema.path("businessId") && auth.businessId) {
     filter.businessId = new Types.ObjectId(auth.businessId);
   }
