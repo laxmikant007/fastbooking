@@ -123,6 +123,7 @@ export async function confirm(groupId: string, paymentId?: string) {
         docs.push({
           businessId: r.businessId, branchId: r.branchId, groupId, customerId: r.customerId,
           employeeId: r.employeeId, resourceIds: r.resourceIds, services,
+          rooms: r.rooms ?? 1, guests: r.guests ?? 1,
           start: r.slotStart, end: r.slotEnd, totalPrice: r.totalPrice, amountPaid: paymentId ? r.totalPrice : 0,
           status: AppointmentStatus.CONFIRMED, paymentId: paymentId ? new Types.ObjectId(paymentId) : undefined,
         });
@@ -162,6 +163,7 @@ export async function reschedule(appointmentId: string, newStart: Date, newEnd: 
   const appt = await AppointmentModel.findById(appointmentId);
   if (!appt) throw ApiError.notFound("Appointment not found");
   const employeeId = newEmployeeId ? new Types.ObjectId(newEmployeeId) : appt.employeeId;
+  if (!employeeId) throw ApiError.badRequest("This booking has no assigned provider to reschedule");
   const keys = [entityKey("emp", String(employeeId)), ...appt.resourceIds.map((r) => entityKey("res", String(r)))];
   return withLocks(keys, LOCK_TTL_MS, async () => {
     const session = await mongoose.startSession();

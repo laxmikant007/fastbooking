@@ -8,8 +8,9 @@ import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { ApiError } from "@/utils/apiError";
 import { Role, STAFF_ROLES } from "@/constants/roles";
-import { BranchModel, CustomerModel, UserModel } from "@/models";
+import { BranchModel, CustomerModel, UserModel, ServiceModel } from "@/models";
 import { hold, confirm, cancel, reschedule } from "@/services/booking";
+import { holdStay } from "@/services/hotel";
 
 const holdItem = z.object({
   serviceId: z.string(),
@@ -31,8 +32,49 @@ async function resolveCustomerForUser(userId: Types.ObjectId, businessId: Types.
 }
 const rescheduleSchema = z.object({ start: z.coerce.date(), end: z.coerce.date(), employeeId: z.string().optional() });
 
+const stayHoldSchema = z.object({
+  roomTypeId: z.string(),
+  checkIn: z.coerce.date(),
+  checkOut: z.coerce.date(),
+  rooms: z.number().int().positive().max(10).optional(),
+  guests: z.number().int().positive().max(30).optional(),
+});
+
 const router = Router();
 router.use(authGuard);
+
+/** Hold hotel-room inventory for a date range, then the client pays via /payments/checkout. */
+router.post(
+  "/stay/hold",
+  validateBody(stayHoldSchema),
+  asyncHandler(async (req, res) => {
+    const room = await ServiceModel.findById(req.body.roomTypeId).select("businessId").lean();
+    if (!room) throw ApiError.badRequest("Unknown room");
+    const branch = await BranchModel.findOne({ businessId: room.businessId, isActive: true }).lean();
+    if (!branch) throw ApiError.badRequest("Hotel has no bookable property");
+    const businessId = String(room.businessId);
+
+    let customerId: string;
+    if (req.auth!.role === Role.CUSTOMER) {
+      customerId = String(await resolveCustomerForUser(new Types.ObjectId(req.auth!.userId), room.businessId as Types.ObjectId));
+    } else {
+      if (!req.body.customerId) throw ApiError.badRequest("customerId is required");
+      customerId = req.body.customerId;
+    }
+
+    try {
+      const result = await holdStay({
+        businessId, branchId: String(branch._id), roomTypeId: req.body.roomTypeId,
+        checkIn: req.body.checkIn, checkOut: req.body.checkOut, customerId,
+        rooms: req.body.rooms, guests: req.body.guests,
+      });
+      sendResponse(res, result, StatusCodes.CREATED);
+    } catch (err) {
+      if ((err as { locked?: boolean }).locked) throw ApiError.conflict("Those rooms are being booked by someone else — try again");
+      throw err;
+    }
+  }),
+);
 
 router.post(
   "/hold",

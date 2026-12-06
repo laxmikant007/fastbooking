@@ -15,9 +15,12 @@ const reservationSchema = new Schema(
     groupId: { type: String, index: true }, // links multi-service items of one booking
     totalPrice: { type: Number, default: 0 },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer" },
-    employeeId: { type: Schema.Types.ObjectId, ref: "Employee", required: true },
+    // Optional: slot/appointment bookings carry an employee; hotel-stay holds are keyed on room-type inventory instead.
+    employeeId: { type: Schema.Types.ObjectId, ref: "Employee" },
     resourceIds: { type: [Schema.Types.ObjectId], ref: "Resource", default: [] },
     serviceIds: { type: [Schema.Types.ObjectId], ref: "Service", default: [] },
+    rooms: { type: Number, default: 1 }, // hotel stays: number of room units held
+    guests: { type: Number, default: 1 },
     slotStart: { type: Date, required: true },
     slotEnd: { type: Date, required: true },
     status: { type: String, enum: Object.values(ReservationStatus), default: ReservationStatus.HELD },
@@ -26,7 +29,8 @@ const reservationSchema = new Schema(
   { timestamps: true },
 );
 
-reservationSchema.index({ employeeId: 1, slotStart: 1 }, { unique: true });
+// Employee double-book guard — only enforced for reservations that actually have an employee (slot bookings).
+reservationSchema.index({ employeeId: 1, slotStart: 1 }, { unique: true, partialFilterExpression: { employeeId: { $exists: true } } });
 reservationSchema.index(
   { resourceIds: 1, slotStart: 1 },
   { unique: true, partialFilterExpression: { "resourceIds.0": { $exists: true } } },

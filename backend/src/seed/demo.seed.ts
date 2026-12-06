@@ -24,11 +24,24 @@ const STATUSES = [AppointmentStatus.COMPLETED, AppointmentStatus.CONFIRMED, Appo
 
 const IMG = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1000&q=70`;
 
-/** Three hotels, each with real-looking property locations + a cover photo. */
+const HOTEL_AMENITIES = ["Free Wi-Fi", "Swimming pool", "Restaurant", "Room service", "Air conditioning", "Parking", "Fitness centre", "Spa", "Bar", "24-hour front desk", "Airport shuttle", "Breakfast included"];
+const GALLERY = [
+  IMG("1566073771259-6a8506099945"), IMG("1551882547-ff40c63fe5fa"), IMG("1520250497591-112f2f40a3f4"),
+  IMG("1611892440504-42a792e24d32"), IMG("1618773928121-c32242e63f39"), IMG("1582719478250-c89cae4dc85b"),
+  IMG("1631049307264-da0ec9d70304"), IMG("1566665797739-1674de7a421a"),
+];
+
+/** Three hotels with full marketplace detail. */
 const HOTELS = [
-  { name: "Hotel Sunrise", slug: "sunrise", photo: IMG("1566073771259-6a8506099945"), locations: ["MG Road", "Whitefield", "Airport Road", "Indiranagar"] },
-  { name: "Hotel Avenue", slug: "avenue", photo: IMG("1551882547-ff40c63fe5fa"), locations: ["Marine Drive", "Bandra", "Andheri"] },
-  { name: "Hotel Grand Mirage", slug: "mirage", photo: IMG("1520250497591-112f2f40a3f4"), locations: ["Calangute", "Candolim", "Panjim"] },
+  { name: "Hotel Sunrise", slug: "sunrise", city: "Bengaluru", rating: 4.6, reviewCount: 1284, star: 4, propertyType: "Hotel", photo: IMG("1566073771259-6a8506099945"),
+    description: "A refined city hotel in the heart of Bengaluru — walking distance to shopping and nightlife, with a rooftop pool, an award-winning restaurant and warm, attentive service.",
+    locations: ["MG Road", "Whitefield", "Airport Road", "Indiranagar"] },
+  { name: "Hotel Avenue", slug: "avenue", city: "Mumbai", rating: 4.4, reviewCount: 962, star: 4, propertyType: "Boutique Hotel", photo: IMG("1551882547-ff40c63fe5fa"),
+    description: "A stylish boutique stay steps from Marine Drive. Sea-facing rooms, a buzzing lobby bar and easy access to the best of South Mumbai.",
+    locations: ["Marine Drive", "Bandra", "Andheri"] },
+  { name: "Hotel Grand Mirage", slug: "mirage", city: "Goa", rating: 4.8, reviewCount: 2047, star: 5, propertyType: "Resort", photo: IMG("1520250497591-112f2f40a3f4"),
+    description: "A five-star beachfront resort in North Goa with palm-fringed pools, a full-service spa and sunset views over the Arabian Sea.",
+    locations: ["Calangute", "Candolim", "Panjim"] },
 ];
 
 /** Room photos cycled across the generated room list. */
@@ -36,6 +49,15 @@ const ROOM_PHOTOS = [
   IMG("1611892440504-42a792e24d32"), IMG("1631049307264-da0ec9d70304"), IMG("1618773928121-c32242e63f39"),
   IMG("1582719478250-c89cae4dc85b"), IMG("1566665797739-1674de7a421a"), IMG("1595576508898-0ad5c879a061"),
 ];
+const ROOM_META: Record<string, { occupancy: number; bed: string; amenities: string[] }> = {
+  "Standard Room": { occupancy: 2, bed: "1 Queen Bed", amenities: ["Free Wi-Fi", "Air conditioning", "Flat-screen TV"] },
+  "Deluxe Room": { occupancy: 2, bed: "1 King Bed", amenities: ["Free Wi-Fi", "Air conditioning", "Mini bar", "City view"] },
+  "Executive Room": { occupancy: 2, bed: "1 King Bed", amenities: ["Free Wi-Fi", "Work desk", "Lounge access", "Mini bar"] },
+  "Premier Room": { occupancy: 3, bed: "1 King + 1 Sofa Bed", amenities: ["Free Wi-Fi", "Pool view", "Lounge access", "Coffee machine"] },
+  "Family Room": { occupancy: 4, bed: "2 Queen Beds", amenities: ["Free Wi-Fi", "Air conditioning", "Extra space", "Kids welcome"] },
+  "Junior Suite": { occupancy: 3, bed: "1 King Bed + Living Area", amenities: ["Free Wi-Fi", "Separate lounge", "Bathtub", "Sea view"] },
+  "Executive Suite": { occupancy: 4, bed: "1 King Bed + Living Room", amenities: ["Free Wi-Fi", "Private lounge", "Butler service", "Panoramic view"] },
+};
 
 /** Room categories (nightly tariff in ₹) composed with a view to make a realistic room list. */
 const ROOM_TYPES = [
@@ -88,7 +110,15 @@ export async function seedDemo(): Promise<SeedSummary> {
   for (let b = 0; b < HOTELS.length; b++) {
     const hotel = HOTELS[b];
     const owner = await UserModel.create({ name: `${fullName(r)} (Owner)`, email: `owner@${hotel.slug}.fastbooking.test`, passwordHash: pwd, role: Role.BUSINESS_OWNER });
-    const business = await BusinessModel.create({ name: hotel.name, ownerId: owner._id, photoUrl: hotel.photo, settings: { cancellationWindowHours: 24, cancellationFeePercent: 50, rescheduleWindowHours: 12 } });
+    const amenities = [...HOTEL_AMENITIES].sort(() => r() - 0.5).slice(0, 8);
+    const gallery = [hotel.photo, ...[...GALLERY].sort(() => r() - 0.5).slice(0, 5)];
+    const business = await BusinessModel.create({
+      name: hotel.name, ownerId: owner._id, photoUrl: hotel.photo,
+      city: hotel.city, description: hotel.description, rating: hotel.rating, reviewCount: hotel.reviewCount,
+      starCategory: hotel.star, propertyType: hotel.propertyType, amenities, images: gallery,
+      policies: { checkIn: "2:00 PM", checkOut: "11:00 AM", cancellation: "Free cancellation up to 24 hours before check-in." },
+      settings: { cancellationWindowHours: 24, cancellationFeePercent: 50, rescheduleWindowHours: 12 },
+    });
     await UserModel.updateOne({ _id: owner._id }, { businessId: business._id });
     if (b === 0) logins["BUSINESS_OWNER"] = owner.email;
 
@@ -111,8 +141,12 @@ export async function seedDemo(): Promise<SeedSummary> {
       const view = VIEWS[Math.floor(s / ROOM_TYPES.length) % VIEWS.length];
       const roomName = `${base.name} · ${view}`;
       const price = base.price + Math.floor(r() * 400);
+      const meta = ROOM_META[base.name] ?? { occupancy: 2, bed: "1 Queen Bed", amenities: ["Free Wi-Fi"] };
+      const roomImages = [ROOM_PHOTOS[s % ROOM_PHOTOS.length], ...[...ROOM_PHOTOS].sort(() => r() - 0.5).slice(0, 3)];
       const svc = await ServiceModel.create({
         businessId: business._id, categoryId: cat._id, name: roomName, photoUrl: ROOM_PHOTOS[s % ROOM_PHOTOS.length],
+        images: roomImages, maxOccupancy: meta.occupancy, bedConfig: meta.bed, amenities: meta.amenities,
+        quantity: pick(r, [4, 6, 8, 10, 12]),
         basePrice: price, durationMin: 60, prepTimeMin: 0, cleanupTimeMin: 0, requiredResourceTypes: [],
       });
       services.push({ id: svc._id, biz: business._id, name: roomName, price, duration: 60 });

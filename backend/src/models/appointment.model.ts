@@ -12,9 +12,12 @@ const appointmentSchema = new Schema(
     branchId: { type: Schema.Types.ObjectId, ref: "Branch", required: true },
     groupId: { type: String, index: true }, // links multi-service appointments booked together
     customerId: { type: Schema.Types.ObjectId, ref: "Customer", required: true },
-    employeeId: { type: Schema.Types.ObjectId, ref: "Employee", required: true },
+    // Optional: slot/appointment bookings carry an employee; hotel stays are keyed on room-type inventory.
+    employeeId: { type: Schema.Types.ObjectId, ref: "Employee" },
     resourceIds: { type: [Schema.Types.ObjectId], ref: "Resource", default: [] },
     services: { type: [bookedServiceSchema], default: [] },
+    rooms: { type: Number, default: 1 },
+    guests: { type: Number, default: 1 },
     start: { type: Date, required: true },
     end: { type: Date, required: true },
     totalPrice: { type: Number, required: true },

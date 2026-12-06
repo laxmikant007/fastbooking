@@ -22,8 +22,13 @@ const serviceSchema = new Schema(
     businessId: { type: Schema.Types.ObjectId, ref: "Business", required: true, index: true },
     categoryId: { type: Schema.Types.ObjectId, ref: "ServiceCategory" },
     name: { type: String, required: true },
-    photoUrl: { type: String }, // room photo
-    basePrice: { type: Number, required: true },
+    photoUrl: { type: String }, // room cover photo
+    images: { type: [String], default: [] }, // room gallery
+    maxOccupancy: { type: Number, default: 2 },
+    bedConfig: { type: String }, // e.g. "1 King Bed"
+    amenities: { type: [String], default: [] },
+    quantity: { type: Number, default: 5 }, // room-type inventory (units available)
+    basePrice: { type: Number, required: true }, // nightly rate
     durationMin: { type: Number, required: true },
     prepTimeMin: { type: Number, default: 0 },
     cleanupTimeMin: { type: Number, default: 0 },
