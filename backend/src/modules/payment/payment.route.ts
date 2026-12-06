@@ -5,7 +5,9 @@ import { validateBody } from "@/middlewares/validate";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { PaymentProviderName, PaymentType } from "@/constants/enums";
-import { createIntentForGroup, processWebhook } from "@/services/payment/service";
+import { createIntentForGroup, processWebhook, handlePaidEvent } from "@/services/payment/service";
+import { env } from "@/config/env";
+import { PaymentModel } from "@/models";
 
 const intentSchema = z.object({
   groupId: z.string(),
@@ -25,6 +27,24 @@ paymentRouter.post(
     sendResponse(res, result);
   }),
 );
+
+/**
+ * DEV ONLY — simulate a successful payment so the booking flow is demoable without Stripe Elements.
+ * Disabled in production, where confirmation happens solely via the verified webhook above.
+ */
+if (env.nodeEnv !== "production") {
+  paymentRouter.post(
+    "/dev-confirm/:groupId",
+    asyncHandler(async (req, res) => {
+      const payment = await PaymentModel.findOne({ groupId: req.params.groupId });
+      const result = await handlePaidEvent(payment?.provider ?? "stripe", {
+        id: `dev_${req.params.groupId}`, type: "dev.paid", paid: true,
+        providerRef: payment?.providerRef ?? "", metadata: { groupId: req.params.groupId },
+      });
+      sendResponse(res, result);
+    }),
+  );
+}
 
 /** POST /api/payment/webhook/:provider — raw body (see app.ts), signature-verified, idempotent. */
 export const webhookRouter = Router();

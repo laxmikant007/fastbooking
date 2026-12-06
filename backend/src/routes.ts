@@ -15,6 +15,8 @@ import reportRoute from "@/modules/report/report.route";
 import dashboardRoute from "@/modules/dashboard/dashboard.route";
 import waitlistRoute from "@/modules/waitlist/waitlist.route";
 import auditRoute from "@/modules/audit/audit.route";
+import publicRoute from "@/modules/public/public.route";
+import meRoute from "@/modules/me/me.route";
 
 /** Aggregate API router. Each module mounts here; grows per implementation phase. */
 export const apiRouter = Router();
@@ -36,3 +38,5 @@ apiRouter.use("/reports", reportRoute);
 apiRouter.use("/dashboard", dashboardRoute);
 apiRouter.use("/waitlist", waitlistRoute);
 apiRouter.use("/audit", auditRoute);
+apiRouter.use("/public", publicRoute);
+apiRouter.use("/me", meRoute);
