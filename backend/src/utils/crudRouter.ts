@@ -24,7 +24,7 @@ export function crudRouter<T>(cfg: CrudRouterConfig<T>): Router {
   r.get("/", read, makeList(cfg.model, cfg.options));
   r.get("/:id", read, makeGet(cfg.model));
   r.post("/", write, validateBody(cfg.createSchema), makeCreate(cfg.model, cfg.options));
-  r.patch("/:id", write, validateBody(cfg.updateSchema), makeUpdate(cfg.model));
+  r.patch("/:id", write, validateBody(cfg.updateSchema), makeUpdate(cfg.model, cfg.options));
   r.delete("/:id", write, makeRemove(cfg.model));
   return r;
 }

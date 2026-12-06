@@ -24,7 +24,9 @@ export const razorpayProvider: PaymentProvider = {
     const sig = headers["x-razorpay-signature"];
     if (!sig || typeof sig !== "string") throw ApiError.badRequest("Missing x-razorpay-signature");
     const expected = crypto.createHmac("sha256", env.razorpayWebhookSecret).update(rawBody).digest("hex");
-    if (expected !== sig) throw ApiError.badRequest("Invalid Razorpay signature");
+    const a = Buffer.from(expected);
+    const b = Buffer.from(sig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw ApiError.badRequest("Invalid Razorpay signature");
     const body = JSON.parse(rawBody.toString("utf8"));
     const entity = body.payload?.payment?.entity ?? {};
     return {

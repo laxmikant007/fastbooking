@@ -37,4 +37,5 @@ export async function withLocks<T>(keys: string[], ttlMs: number, fn: () => Prom
   }
 }
 
-export const slotKey = (kind: "emp" | "res", id: string, slotStart: Date) => `lock:${kind}:${id}:${slotStart.toISOString()}`;
+/** Coarse lock per entity (employee/resource): all overlapping holds for it serialize. */
+export const entityKey = (kind: "emp" | "res", id: string) => `lock:${kind}:${id}`;

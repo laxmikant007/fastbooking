@@ -60,9 +60,16 @@ export const makeCreate = <T>(model: Model<T>, opts: CrudOptions = {}): RequestH
     sendResponse(res, doc, StatusCodes.CREATED);
   });
 
-export const makeUpdate = <T>(model: Model<T>): RequestHandler =>
+export const makeUpdate = <T>(model: Model<T>, opts: CrudOptions = {}): RequestHandler =>
   asyncHandler(async (req, res) => {
-    const doc = await model.findOneAndUpdate({ _id: req.params.id, ...scopeFilter(model, req) }, req.body, { new: true });
+    const body = { ...req.body } as Record<string, unknown>;
+    // Never allow reassigning the tenant; guard any attempt to move the record to another branch.
+    delete body.businessId;
+    if (opts.branchField === "branchId" && body.branchId) assertBranchAllowed(req, body.branchId as string);
+    if (opts.branchField === "branchIds" && Array.isArray(body.branchIds)) {
+      for (const b of body.branchIds as string[]) assertBranchAllowed(req, b);
+    }
+    const doc = await model.findOneAndUpdate({ _id: req.params.id, ...scopeFilter(model, req) }, body, { new: true });
     if (!doc) throw ApiError.notFound();
     sendResponse(res, doc);
   });

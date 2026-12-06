@@ -5,7 +5,7 @@ import {
 } from "@/models";
 import { AppointmentStatus } from "@/constants/enums";
 import { env } from "@/config/env";
-import { withLocks, slotKey } from "@/utils/lock";
+import { withLocks, entityKey } from "@/utils/lock";
 import { ApiError } from "@/utils/apiError";
 import { emitAppointment } from "@/sockets";
 import { notifyOnCancel } from "@/services/waitlist";
@@ -52,9 +52,12 @@ export async function hold(input: HoldInput) {
   const groupId = randomUUID();
   const expiresAt = new Date(Date.now() + env.reservationTtlMinutes * 60_000);
 
+  // Coarse per-employee / per-resource locks: overlapping holds (even with different slotStart)
+  // contend for the same lock, so the overlap-aware conflict check below is authoritative. The unique
+  // index remains a backstop for exact-start races.
   const keys = input.items.flatMap((it) => [
-    slotKey("emp", it.employeeId, it.slotStart),
-    ...(it.resourceIds ?? []).map((r) => slotKey("res", r, it.slotStart)),
+    entityKey("emp", it.employeeId),
+    ...(it.resourceIds ?? []).map((r) => entityKey("res", r)),
   ]);
 
   return withLocks(keys, LOCK_TTL_MS, async () => {
@@ -62,13 +65,12 @@ export async function hold(input: HoldInput) {
     try {
       let created: Reservation[] = [];
       let total = 0;
-      const empIds = input.items.map((it) => new Types.ObjectId(it.employeeId));
       await session.withTransaction(async () => {
         created = [];
         total = 0;
-        // Clear expired holds for these employees so a stale unique key can't block a fresh hold
+        // Clear ALL expired holds so a stale unique key (employee OR resource) can't block a fresh hold
         // (belt-and-braces with the TTL index + sweeper job).
-        await ReservationModel.deleteMany({ employeeId: { $in: empIds }, expiresAt: { $lte: new Date() } }).session(session);
+        await ReservationModel.deleteMany({ expiresAt: { $lte: new Date() } }).session(session);
         for (const it of input.items) {
           const empId = new Types.ObjectId(it.employeeId);
           if (await hasConflict("employeeId", empId, it.slotStart, it.slotEnd, session)) {
@@ -160,7 +162,7 @@ export async function reschedule(appointmentId: string, newStart: Date, newEnd: 
   const appt = await AppointmentModel.findById(appointmentId);
   if (!appt) throw ApiError.notFound("Appointment not found");
   const employeeId = newEmployeeId ? new Types.ObjectId(newEmployeeId) : appt.employeeId;
-  const keys = [slotKey("emp", String(employeeId), newStart), ...appt.resourceIds.map((r) => slotKey("res", String(r), newStart))];
+  const keys = [entityKey("emp", String(employeeId)), ...appt.resourceIds.map((r) => entityKey("res", String(r)))];
   return withLocks(keys, LOCK_TTL_MS, async () => {
     const session = await mongoose.startSession();
     try {
