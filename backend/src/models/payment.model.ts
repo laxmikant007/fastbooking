@@ -5,7 +5,8 @@ const paymentSchema = new Schema(
   {
     businessId: { type: Schema.Types.ObjectId, ref: "Business", required: true },
     appointmentId: { type: Schema.Types.ObjectId, ref: "Appointment" },
-    // The reservation this payment confirms (webhook resolves booking.confirm via this).
+    // The reservation group this payment confirms (webhook resolves booking.confirm via this).
+    groupId: { type: String, index: true },
     reservationId: { type: Schema.Types.ObjectId, ref: "Reservation" },
     customerId: { type: Schema.Types.ObjectId, ref: "Customer" },
     provider: { type: String, enum: Object.values(PaymentProviderName), required: true },
