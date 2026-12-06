@@ -12,3 +12,8 @@ export const login = asyncHandler(async (req, res) => {
   const result = await authService.login(req.body);
   sendResponse(res, result, StatusCodes.OK);
 });
+
+export const googleAuth = asyncHandler(async (req, res) => {
+  const result = await authService.loginWithGoogle(req.body.idToken);
+  sendResponse(res, result, StatusCodes.OK);
+});

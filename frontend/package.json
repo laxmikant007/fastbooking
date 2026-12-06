@@ -6,7 +6,7 @@
     "dev": "next dev -p 3000",
     "prebuild": "node scripts/gen-sw.mjs",
     "build": "next build",
-    "build:prod": "NEXT_PUBLIC_API_URL=https://fastbooking-api.laxmikant.space/api next build",
+    "build:prod": "NEXT_PUBLIC_API_URL=https://fastbooking-api.laxmikant.space/api NEXT_PUBLIC_GOOGLE_CLIENT_ID=745335802180-ulld8p5hplndk2vuq453ahg41ghbtvp5.apps.googleusercontent.com next build",
     "deploy": "npm run build:prod && XDG_CONFIG_HOME=$HOME/.wrangler-quickbot CLOUDFLARE_ACCOUNT_ID=84a8e5e01c35f0b88597950978ec4415 wrangler pages deploy out --project-name=fastbooking --branch=main",
     "start": "next start",
     "typecheck": "tsc --noEmit",

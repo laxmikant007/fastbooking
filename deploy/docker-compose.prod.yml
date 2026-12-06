@@ -50,6 +50,8 @@ services:
       PORT: "5000"
       MONGODB_URI: mongodb://fastbooking-mongo:27017/fastbooking?replicaSet=rs0
       REDIS_URL: redis://fastbooking-redis:6379
+      # Public Google OAuth Client ID (used only as the ID-token audience; not a secret).
+      GOOGLE_CLIENT_ID: "745335802180-ulld8p5hplndk2vuq453ahg41ghbtvp5.apps.googleusercontent.com"
     ports: ["127.0.0.1:5000:5000"] # loopback only — Cloudflare Tunnel reaches it over the docker network
     networks: [fastbooking]
 

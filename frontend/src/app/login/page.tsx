@@ -2,23 +2,13 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" aria-hidden>
-      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z" />
-      <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z" />
-      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.05l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z" />
-    </svg>
-  );
-}
+import { GoogleSignIn } from "@/components/GoogleSignIn";
 
 function LoginInner() {
-  const { login, register } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
@@ -26,9 +16,15 @@ function LoginInner() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState("");
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+
+  async function onGoogle(idToken: string) {
+    setError("");
+    try { const user = await loginWithGoogle(idToken); go(user.role); }
+    catch (err) { setError((err as Error).message); }
+  }
 
   function go(role: string) {
     if (next) router.push(next);
@@ -76,12 +72,9 @@ function LoginInner() {
               {isSignup ? "Register once to book and manage your stays." : next ? "Sign in to continue to your booking." : "Welcome back. Use a seeded demo login or your own account."}
             </p>
 
-            <button
-              onClick={() => setNote("Google sign-in is being set up — please use email for now.")}
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-hair-strong bg-white px-4 py-2.5 text-[14.5px] font-medium text-coal transition hover:bg-mist">
-              <GoogleIcon /> Continue with Google
-            </button>
-            {note && <p className="mt-2 text-[12.5px] text-ash">{note}</p>}
+            <div className="mt-6 flex justify-center">
+              <GoogleSignIn onToken={onGoogle} />
+            </div>
 
             <div className="my-5 flex items-center gap-3 text-[12px] text-ash">
               <span className="h-px flex-1 bg-hair" /> or <span className="h-px flex-1 bg-hair" />
@@ -100,7 +93,13 @@ function LoginInner() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-[13px] font-medium text-coal">Password</span>
-                <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} placeholder={isSignup ? "At least 6 characters" : ""} />
+                <div className="relative">
+                  <input type={showPwd ? "text" : "password"} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} className={`${inputCls} pr-11`} placeholder={isSignup ? "At least 6 characters" : ""} />
+                  <button type="button" onClick={() => setShowPwd((v) => !v)} aria-label={showPwd ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 grid w-11 place-items-center text-ash transition hover:text-coal">
+                    {showPwd ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                  </button>
+                </div>
               </label>
               {error && <p className="text-[13px] text-red-600">{error}</p>}
               <button type="submit" disabled={busy}

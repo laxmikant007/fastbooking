@@ -14,6 +14,7 @@ interface AuthState {
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (input: { name: string; email: string; password: string; businessId?: string }) => Promise<AuthUser>;
+  loginWithGoogle: (idToken: string) => Promise<AuthUser>;
   logout: () => void;
 }
 
@@ -48,12 +49,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     handle(await api.post<{ token: string; user: AuthUser }>("/auth/login", { email, password }));
   const register = async (input: { name: string; email: string; password: string; businessId?: string }) =>
     handle(await api.post<{ token: string; user: AuthUser }>("/auth/register", input));
+  const loginWithGoogle = async (idToken: string) =>
+    handle(await api.post<{ token: string; user: AuthUser }>("/auth/google", { idToken }));
   const logout = () => {
     setToken(null);
     setUser(null);
   };
 
-  return <Ctx.Provider value={{ user, loading, login, register, logout }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, loading, login, register, loginWithGoogle, logout }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth() {

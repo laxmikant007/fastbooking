@@ -1,6 +1,9 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 
+// Make Google sign-in verification exercisable in tests (the library itself is mocked per-suite).
+process.env.GOOGLE_CLIENT_ID ??= "test-google-client-id.apps.googleusercontent.com";
+
 // A replica set is required for Mongoose transactions (used by the booking engine).
 let replset: MongoMemoryReplSet;
 

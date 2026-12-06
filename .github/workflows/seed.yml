@@ -1,0 +1,24 @@
+name: Seed demo data (manual)
+
+# Manually triggered only — reseeds the live DB with the hotel demo dataset.
+# WARNING: this wipes existing data and reloads it. Run from the Actions tab → "Run workflow".
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reseed hotels on hermes-1
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            docker exec fastbooking-api node build/seed/demo.seed.js

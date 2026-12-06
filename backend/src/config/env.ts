@@ -17,6 +17,7 @@ export const env = {
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET ?? "",
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
   publicWebUrl: process.env.PUBLIC_WEB_URL ?? "http://localhost:3000",
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   reservationTtlMinutes: Number(process.env.RESERVATION_TTL_MINUTES ?? 10),
 } as const;
 
