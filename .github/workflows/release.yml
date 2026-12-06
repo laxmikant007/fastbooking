@@ -1,0 +1,43 @@
+name: Release
+
+# Manually triggered — tags the current commit, publishes a GitHub Release from
+# docs/RELEASE_NOTES.md, and (best effort) sets the repo About description + homepage.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release edit "$VERSION" --title "FastBooking $VERSION" --notes-file docs/RELEASE_NOTES.md
+          else
+            gh release create "$VERSION" --title "FastBooking $VERSION" --notes-file docs/RELEASE_NOTES.md --latest
+          fi
+
+      - name: Update repo About (description + homepage + topics)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PATCH "/repos/${{ github.repository }}" \
+            -f description="Multi-tenant hotel booking SaaS — register-first bookings, Stripe payments, Google sign-in, 6-role RBAC, real-time dashboards. Rockfort IT assignment." \
+            -f homepage="https://fastbooking.laxmikant.space"
+          gh api --method PUT "/repos/${{ github.repository }}/topics" \
+            -f "names[]=nextjs" -f "names[]=express" -f "names[]=typescript" -f "names[]=mongodb" \
+            -f "names[]=saas" -f "names[]=booking-system" -f "names[]=stripe" -f "names[]=socket-io"

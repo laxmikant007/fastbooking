@@ -6,14 +6,8 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: "FastBooking — Hotel Booking Platform",
   description: "Search hotels, book rooms, and manage every property in real time.",
-  icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: "/favicon-180.png",
-  },
+  // Icons are provided by the app/icon.png + app/apple-icon.png file convention,
+  // which emits content-hashed URLs that cache-bust automatically.
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

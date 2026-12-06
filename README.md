@@ -1,14 +1,29 @@
-# FastBooking — Multi-Location Service Booking & Business Management SaaS
+# FastBooking — Multi-Location Booking & Business Management SaaS
 
-A multi-tenant SaaS for businesses that run across many branches (salons, clinics, wellness, auto
-service): manage branches, services, staff, resources, availability, bookings, payments, memberships,
-and a **public booking portal** for customers — in real time, with correctness under concurrency.
+A multi-tenant SaaS for businesses that run across many branches, **configured here as a hotel booking
+platform**: guests search a hotel, pick a property, room and check-in time, register/sign in, pay, and
+receive an email receipt — while staff manage rooms, availability, bookings, payments and reports in
+real time, with correctness under concurrency. The engine is generic (salons, clinics, wellness all
+fit); the demo data and copy present it as hotels.
 
-> **Live:** app → https://fastbooking.laxmikant.space · API/Swagger → https://fastbooking-api.laxmikant.space/api/docs
+> **Live demo**
+> - 🖥️ **App:** https://fastbooking.laxmikant.space
+> - 🔌 **API + Swagger:** https://fastbooking-api.laxmikant.space/api/docs
+>
 > CI/CD: every push to `main` runs the test suite then auto-deploys the backend (GitHub Actions → hermes-1).
 
 Built for the Rockfort IT Round-1 assignment. **Backend:** Node.js + Express + TypeScript + MongoDB +
 Redis + Socket.IO. **Frontend:** Next.js 14 + TypeScript. **Payments:** Stripe + Razorpay (test mode).
+**Auth:** email/password + **Google sign-in** (ID-token verification). **Email:** Resend booking receipts.
+
+### Highlights
+- **6-role RBAC** with full tenant + branch isolation; role-based sidebar (Receptionist/Service Provider
+  see fewer areas than Owner/Super Admin).
+- **Register-first booking** → hosted **Stripe Checkout** → webhook confirms server-side → **confirmation
+  email** to the guest.
+- **Availability engine** + **3-layer booking concurrency** (Redis locks → transactional re-check +
+  unique indexes → reservation TTL) so exactly one of N racing bookings wins.
+- Real-time dashboards (Socket.IO) with sparkline KPIs, trend charts, and upcoming bookings by guest name.
 
 ---
 
@@ -34,18 +49,19 @@ cd ../frontend && cp .env.example .env.local && npm install && npm run dev   # w
 > Prefer full Docker? `docker compose up --build` runs Mongo + Redis + the API together, then run the
 > seeder once with `docker compose exec backend npm run seed:demo`.
 
-### Test logins (all passwords: `Password123!`)
+### Test logins
 
-| Role | Email |
-|------|-------|
-| Super Admin | `superadmin@fastbooking.test` |
-| Business Owner | `owner0@fastbooking.test` |
-| Branch Manager | `manager0@fastbooking.test` |
-| Receptionist | `reception0@fastbooking.test` |
-| Service Provider | `provider0@fastbooking.test` |
-| Customer | `customer@fastbooking.test` |
+| Role | Email | Password |
+|------|-------|----------|
+| Super Admin | `admin@fastbooking.com` | `Demo@1234` |
+| Hotel Owner | `owner@sunrise.fastbooking.test` | `Password123!` |
+| Branch Manager | `manager@sunrise.fastbooking.test` | `Password123!` |
+| Receptionist | `reception@sunrise.fastbooking.test` | `Password123!` |
+| Service Provider (Front Desk) | `frontdesk@sunrise.fastbooking.test` | `Password123!` |
+| Guest (customer) | `guest@fastbooking.com` | `Password123!` |
 
-Customers book at **http://localhost:3000/book**; staff sign in at **/login**.
+Per-hotel staff also exist for `avenue` and `mirage` (same prefixes). Guests book at
+**/book** (register-first) or sign in with Google; staff sign in at **/login**.
 
 ---
 
