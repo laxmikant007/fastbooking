@@ -56,6 +56,11 @@ services:
       RAZORPAY_KEY_ID: "rzp_test_U8uZlo9rjdWGcg"
       RAZORPAY_KEY_SECRET: "${RAZORPAY_KEY_SECRET:-}"
       RAZORPAY_WEBHOOK_SECRET: "${RAZORPAY_WEBHOOK_SECRET:-}"
+      # NOWPayments crypto gateway (sandbox). API URL + public base are not secret; key + IPN secret injected from GitHub secrets.
+      NOWPAYMENTS_API_URL: "https://api-sandbox.nowpayments.io/v1"
+      API_PUBLIC_URL: "https://fastbooking-api.laxmikant.space"
+      NOWPAYMENTS_API_KEY: "${NOWPAYMENTS_API_KEY:-}"
+      NOWPAYMENTS_IPN_SECRET: "${NOWPAYMENTS_IPN_SECRET:-}"
     ports: ["127.0.0.1:5000:5000"] # loopback only — Cloudflare Tunnel reaches it over the docker network
     networks: [fastbooking]
 

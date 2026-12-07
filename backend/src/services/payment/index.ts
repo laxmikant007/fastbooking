@@ -2,6 +2,7 @@ import { PaymentProviderName } from "@/constants/enums";
 import { ApiError } from "@/utils/apiError";
 import { stripeProvider } from "./stripe";
 import { razorpayProvider } from "./razorpay";
+import { nowpaymentsProvider } from "./nowpayments";
 
 /** A normalized payment event parsed from a provider webhook. */
 export interface ProviderEvent {
@@ -35,5 +36,6 @@ export interface PaymentProvider {
 export function getProvider(name: string): PaymentProvider {
   if (name === PaymentProviderName.STRIPE) return stripeProvider;
   if (name === PaymentProviderName.RAZORPAY) return razorpayProvider;
+  if (name === PaymentProviderName.NOWPAYMENTS) return nowpaymentsProvider;
   throw ApiError.badRequest(`Unknown payment provider: ${name}`);
 }

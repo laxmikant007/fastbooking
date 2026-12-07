@@ -14,6 +14,7 @@ router.get("/payment-methods", asyncHandler(async (_req, res) => {
   sendResponse(res, {
     stripe: Boolean(env.stripeSecretKey),
     razorpay: Boolean(env.razorpayKeyId && env.razorpayKeySecret),
+    nowpayments: Boolean(env.nowpaymentsApiKey && env.nowpaymentsIpnSecret),
   });
 }));
 

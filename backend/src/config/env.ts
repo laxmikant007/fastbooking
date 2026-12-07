@@ -16,6 +16,11 @@ export const env = {
   razorpayKeyId: process.env.RAZORPAY_KEY_ID ?? "",
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET ?? "",
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET ?? "",
+  // NOWPayments crypto gateway (sandbox: https://api-sandbox.nowpayments.io/v1)
+  nowpaymentsApiKey: process.env.NOWPAYMENTS_API_KEY ?? "",
+  nowpaymentsIpnSecret: process.env.NOWPAYMENTS_IPN_SECRET ?? "",
+  nowpaymentsApiUrl: (process.env.NOWPAYMENTS_API_URL ?? "https://api.nowpayments.io/v1").replace(/\/+$/, ""),
+  apiPublicUrl: (process.env.API_PUBLIC_URL ?? "https://fastbooking-api.laxmikant.space").replace(/\/+$/, ""),
   publicWebUrl: process.env.PUBLIC_WEB_URL ?? "http://localhost:3000",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   reservationTtlMinutes: Number(process.env.RESERVATION_TTL_MINUTES ?? 10),

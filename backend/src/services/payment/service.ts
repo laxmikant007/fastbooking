@@ -7,6 +7,8 @@ import { logger } from "@/utils/logger";
 import { ApiError } from "@/utils/apiError";
 import { getProvider, ProviderEvent } from "./index";
 import { createCheckoutSession } from "./stripe";
+import { createNowpaymentsInvoice } from "./nowpayments";
+import { env } from "@/config/env";
 import { PaymentProviderName } from "@/constants/enums";
 
 /** Email the guest a booking confirmation + receipt once their payment is verified. */
@@ -88,6 +90,34 @@ export async function createCheckoutForGroup(args: { groupId: string; successUrl
   });
 
   return { url: session.url, amount, currency };
+}
+
+/** NOWPayments hosted crypto invoice for a held group; the IPN webhook confirms the booking. */
+export async function createCryptoInvoiceForGroup(args: { groupId: string; successUrl: string; cancelUrl: string; customerId?: string; currency?: string }) {
+  const reservations = await ReservationModel.find({ groupId: args.groupId, expiresAt: { $gt: new Date() } }).lean();
+  if (!reservations.length) throw ApiError.conflict("Reservation expired");
+  const amount = reservations.reduce((s, r) => s + (r.totalPrice ?? 0), 0);
+  const currency = args.currency ?? "INR";
+
+  const invoice = await createNowpaymentsInvoice({
+    orderId: args.groupId, amount, currency, label: `FastBooking stay ${args.groupId.slice(0, 8)}`,
+    ipnUrl: `${env.apiPublicUrl}/api/payment/webhook/nowpayments`,
+    successUrl: args.successUrl, cancelUrl: args.cancelUrl,
+  });
+
+  await PaymentModel.create({
+    businessId: reservations[0].businessId,
+    groupId: args.groupId,
+    customerId: args.customerId ? new Types.ObjectId(args.customerId) : reservations[0].customerId,
+    provider: PaymentProviderName.NOWPAYMENTS,
+    providerRef: invoice.ref,
+    amount,
+    currency,
+    type: PaymentType.FULL,
+    status: PaymentStatus.CREATED,
+  });
+
+  return { url: invoice.url, amount, currency };
 }
 
 /**

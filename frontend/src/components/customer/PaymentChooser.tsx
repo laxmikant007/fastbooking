@@ -1,11 +1,11 @@
 "use client";
-import { CreditCard, Smartphone, X, Loader2 } from "lucide-react";
+import { CreditCard, Smartphone, Bitcoin, X, Loader2 } from "lucide-react";
 import { inr } from "@/lib/hotels";
 
 export function PaymentChooser({ open, total, busy, methods, onPick, onClose }: {
   open: boolean; total?: number; busy: boolean;
-  methods: { stripe: boolean; razorpay: boolean };
-  onPick: (p: "razorpay" | "stripe") => void; onClose: () => void;
+  methods: { stripe: boolean; razorpay: boolean; nowpayments: boolean };
+  onPick: (p: "razorpay" | "stripe" | "nowpayments") => void; onClose: () => void;
 }) {
   if (!open) return null;
   return (
@@ -25,6 +25,9 @@ export function PaymentChooser({ open, total, busy, methods, onPick, onClose }: 
           )}
           {methods.stripe && (
             <Option icon={CreditCard} title="Card payment" subtitle="International & domestic cards (Stripe)" busy={busy} onClick={() => onPick("stripe")} />
+          )}
+          {methods.nowpayments && (
+            <Option icon={Bitcoin} title="Crypto" subtitle="BTC, ETH, USDT & 100+ coins (NOWPayments)" badge="Web3" busy={busy} onClick={() => onPick("nowpayments")} />
           )}
         </div>
         <p className="mt-4 text-center text-[12px] text-ash">Payments are processed securely. You can review before confirming.</p>

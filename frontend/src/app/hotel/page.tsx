@@ -8,7 +8,7 @@ import { ChevronRight, MapPin, Wifi, Car, Utensils, Waves, Wind, Coffee, Dumbbel
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { HotelDetail, Room, Availability, inr, todayISO, addDaysISO, nights } from "@/lib/hotels";
-import { fetchPaymentMethods, payWithStripe, payWithRazorpay, PaymentMethods } from "@/lib/payment";
+import { fetchPaymentMethods, payWithStripe, payWithRazorpay, payWithCrypto, PaymentMethods } from "@/lib/payment";
 import { PaymentChooser } from "@/components/customer/PaymentChooser";
 import { CustomerNav } from "@/components/customer/CustomerNav";
 import { Rating, StarClass } from "@/components/customer/Stars";
@@ -34,7 +34,7 @@ function HotelDetailInner() {
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [methods, setMethods] = useState<PaymentMethods>({ stripe: true, razorpay: false });
+  const [methods, setMethods] = useState<PaymentMethods>({ stripe: true, razorpay: false, nowpayments: false });
   const [chooserOpen, setChooserOpen] = useState(false);
 
   useEffect(() => { if (checkOut <= checkIn) setCheckOut(addDaysISO(checkIn, 1)); }, [checkIn, checkOut]);
@@ -53,18 +53,20 @@ function HotelDetailInner() {
     if (!room) return;
     if (!user) { router.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
     setErr("");
-    const count = (methods.stripe ? 1 : 0) + (methods.razorpay ? 1 : 0);
+    const count = (methods.stripe ? 1 : 0) + (methods.razorpay ? 1 : 0) + (methods.nowpayments ? 1 : 0);
     if (count >= 2) { setChooserOpen(true); return; } // ask which they prefer
-    proceed(methods.razorpay ? "razorpay" : "stripe");
+    proceed(methods.razorpay ? "razorpay" : methods.nowpayments ? "nowpayments" : "stripe");
   }
 
-  async function proceed(provider: "razorpay" | "stripe") {
+  async function proceed(provider: "razorpay" | "stripe" | "nowpayments") {
     if (!room) return;
     setBusy(true); setErr("");
     try {
       const held = await api.post<{ groupId: string }>("/bookings/stay/hold", { roomTypeId: room._id, checkIn, checkOut, rooms, guests });
       if (provider === "stripe") {
         await payWithStripe(held.groupId, id); // redirects
+      } else if (provider === "nowpayments") {
+        await payWithCrypto(held.groupId, id); // redirects to NOWPayments hosted invoice
       } else {
         setChooserOpen(false);
         await payWithRazorpay(held.groupId, { name: user?.name, email: user?.email, onClose: () => setBusy(false) });

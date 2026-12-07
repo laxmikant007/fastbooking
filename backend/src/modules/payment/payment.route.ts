@@ -6,7 +6,7 @@ import { asyncHandler } from "@/utils/asyncHandler";
 import { sendResponse } from "@/utils/apiResponse";
 import { PaymentProviderName, PaymentType } from "@/constants/enums";
 import crypto from "crypto";
-import { createIntentForGroup, createCheckoutForGroup, processWebhook, handlePaidEvent } from "@/services/payment/service";
+import { createIntentForGroup, createCheckoutForGroup, createCryptoInvoiceForGroup, processWebhook, handlePaidEvent } from "@/services/payment/service";
 import { env } from "@/config/env";
 import { ApiError } from "@/utils/apiError";
 import { PaymentModel } from "@/models";
@@ -58,6 +58,16 @@ paymentRouter.post(
   validateBody(checkoutSchema),
   asyncHandler(async (req, res) => {
     const result = await createCheckoutForGroup(req.body);
+    sendResponse(res, result);
+  }),
+);
+
+/** POST /api/payments/crypto — hosted NOWPayments invoice; booking confirms via the IPN webhook. */
+paymentRouter.post(
+  "/crypto",
+  validateBody(checkoutSchema),
+  asyncHandler(async (req, res) => {
+    const result = await createCryptoInvoiceForGroup(req.body);
     sendResponse(res, result);
   }),
 );

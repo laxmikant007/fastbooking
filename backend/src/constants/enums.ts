@@ -29,6 +29,7 @@ export enum PaymentType {
 export enum PaymentProviderName {
   STRIPE = "stripe",
   RAZORPAY = "razorpay",
+  NOWPAYMENTS = "nowpayments",
 }
 
 export enum ResourceType {

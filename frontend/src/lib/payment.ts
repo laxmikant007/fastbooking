@@ -2,16 +2,25 @@ import { api } from "./api";
 
 export const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
 
-export interface PaymentMethods { stripe: boolean; razorpay: boolean }
+export interface PaymentMethods { stripe: boolean; razorpay: boolean; nowpayments: boolean }
 
 export async function fetchPaymentMethods(): Promise<PaymentMethods> {
   try {
     const m = await api.get<PaymentMethods>("/public/payment-methods");
-    // Razorpay also needs the public key id baked into the client.
-    return { stripe: m.stripe, razorpay: m.razorpay && !!RAZORPAY_KEY_ID };
+    // Razorpay also needs the public key id baked into the client; NOWPayments is a hosted redirect.
+    return { stripe: m.stripe, razorpay: m.razorpay && !!RAZORPAY_KEY_ID, nowpayments: !!m.nowpayments };
   } catch {
-    return { stripe: true, razorpay: false };
+    return { stripe: true, razorpay: false, nowpayments: false };
   }
+}
+
+/** Pay a held group with crypto via NOWPayments' hosted invoice (redirect). */
+export async function payWithCrypto(groupId: string, hotelId: string) {
+  const origin = window.location.origin;
+  const { url } = await api.post<{ url: string }>("/payments/crypto", {
+    groupId, successUrl: `${origin}/me/bookings/?booked=1`, cancelUrl: `${origin}/hotel/?id=${hotelId}`,
+  });
+  window.location.href = url;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
