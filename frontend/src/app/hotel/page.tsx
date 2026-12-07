@@ -4,10 +4,10 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, MapPin, Wifi, Car, Utensils, Waves, Wind, Coffee, Dumbbell, Sparkles, Check, Users, X } from "lucide-react";
+import { ChevronRight, MapPin, Wifi, Car, Utensils, Waves, Wind, Coffee, Dumbbell, Sparkles, Check, Users, X, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { HotelDetail, Room, Availability, inr, todayISO, addDaysISO, nights } from "@/lib/hotels";
+import { HotelDetail, Room, Availability, inr, todayISO, addDaysISO, nights, fmtStay } from "@/lib/hotels";
 import { fetchPaymentMethods, payWithStripe, payWithRazorpay, payWithCrypto, PaymentMethods } from "@/lib/payment";
 import { PaymentChooser } from "@/components/customer/PaymentChooser";
 import { CustomerNav } from "@/components/customer/CustomerNav";
@@ -172,6 +172,7 @@ function HotelDetailInner() {
       </div>
 
       <PaymentChooser open={chooserOpen} total={availQ.data?.total} busy={busy} methods={methods}
+        stay={{ hotel: hotel.name, room: room?.name, checkIn, checkOut, nights: n, guests, rooms }}
         onPick={(p) => proceed(p)} onClose={() => { if (!busy) setChooserOpen(false); }} />
 
       {lightbox && (
@@ -254,6 +255,18 @@ function BookingPanel(p: {
             <select value={p.rooms} onChange={(e) => p.setRooms(Number(e.target.value))} className={`mt-0.5 w-full bg-transparent text-[13.5px] font-medium text-coal outline-none`}>{Array.from({ length: 5 }).map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
         </div>
       </div>
+
+      {/* Goibibo-style stay confirmation so the guest is sure of the dates */}
+      {n >= 1 && (
+        <div className="mt-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
+          <div className="flex items-center justify-between">
+            <div><div className="text-[10.5px] font-semibold uppercase tracking-wide text-ash">Check-in</div><div className="text-[13.5px] font-semibold text-coal">{fmtStay(p.checkIn)}</div></div>
+            <div className="flex flex-col items-center px-2 text-ash"><span className="text-[10px]">{n} night{n > 1 ? "s" : ""}</span><ArrowRight className="h-4 w-4" /></div>
+            <div className="text-right"><div className="text-[10.5px] font-semibold uppercase tracking-wide text-ash">Check-out</div><div className="text-[13.5px] font-semibold text-coal">{fmtStay(p.checkOut)}</div></div>
+          </div>
+          <div className="mt-2 border-t border-brand/15 pt-2 text-center text-[12px] text-ash">{p.guests} guest{p.guests > 1 ? "s" : ""} · {p.rooms} room{p.rooms > 1 ? "s" : ""}{p.room ? ` · ${p.room.name}` : ""}</div>
+        </div>
+      )}
 
       {!p.room ? (
         <p className="mt-4 text-center text-[13px] text-ash">Select a room to see the total.</p>

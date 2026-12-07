@@ -59,3 +59,6 @@ export const addDaysISO = (iso: string, days: number) => {
 };
 export const nights = (ci: string, co: string) =>
   Math.max(0, Math.round((+new Date(`${co}T00:00:00Z`) - +new Date(`${ci}T00:00:00Z`)) / 86_400_000));
+/** "Fri, 20 Dec 2026" */
+export const fmtStay = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

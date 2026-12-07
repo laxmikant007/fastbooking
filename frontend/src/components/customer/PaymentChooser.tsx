@@ -1,10 +1,13 @@
 "use client";
-import { CreditCard, Smartphone, Bitcoin, X, Loader2 } from "lucide-react";
-import { inr } from "@/lib/hotels";
+import { CreditCard, Smartphone, Bitcoin, X, Loader2, ArrowRight } from "lucide-react";
+import { inr, fmtStay } from "@/lib/hotels";
 
-export function PaymentChooser({ open, total, busy, methods, onPick, onClose }: {
+export interface StaySummary { hotel?: string; room?: string; checkIn: string; checkOut: string; nights: number; guests: number; rooms: number }
+
+export function PaymentChooser({ open, total, busy, methods, stay, onPick, onClose }: {
   open: boolean; total?: number; busy: boolean;
   methods: { stripe: boolean; razorpay: boolean; nowpayments: boolean };
+  stay?: StaySummary;
   onPick: (p: "razorpay" | "stripe" | "nowpayments") => void; onClose: () => void;
 }) {
   if (!open) return null;
@@ -13,11 +16,25 @@ export function PaymentChooser({ open, total, busy, methods, onPick, onClose }: 
       <div className="w-full max-w-md rounded-t-2xl bg-white p-6 shadow-float sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-[18px] font-semibold text-coal">Choose how to pay</h3>
+            <h3 className="text-[18px] font-semibold text-coal">Review &amp; pay</h3>
             {total != null && <p className="mt-0.5 text-[13.5px] text-ash">Total payable · <span className="font-semibold text-coal">{inr(total)}</span></p>}
           </div>
           <button onClick={onClose} disabled={busy} className="grid h-8 w-8 place-items-center rounded-lg text-ash hover:bg-mist disabled:opacity-40" aria-label="Close"><X className="h-5 w-5" /></button>
         </div>
+
+        {stay && (
+          <div className="mt-4 rounded-xl border border-hair bg-mist/50 p-3">
+            {stay.hotel && <div className="text-[14px] font-semibold text-coal">{stay.hotel}</div>}
+            {stay.room && <div className="text-[12.5px] text-ash">{stay.room}</div>}
+            <div className="mt-2 flex items-center justify-between">
+              <div><div className="text-[10px] font-semibold uppercase text-ash">Check-in</div><div className="text-[13px] font-semibold text-coal">{fmtStay(stay.checkIn)}</div></div>
+              <div className="flex flex-col items-center px-2 text-ash"><span className="text-[10px]">{stay.nights} night{stay.nights > 1 ? "s" : ""}</span><ArrowRight className="h-4 w-4" /></div>
+              <div className="text-right"><div className="text-[10px] font-semibold uppercase text-ash">Check-out</div><div className="text-[13px] font-semibold text-coal">{fmtStay(stay.checkOut)}</div></div>
+            </div>
+            <div className="mt-2 border-t border-hair pt-2 text-center text-[11.5px] text-ash">{stay.guests} guest{stay.guests > 1 ? "s" : ""} · {stay.rooms} room{stay.rooms > 1 ? "s" : ""}</div>
+          </div>
+        )}
+        <p className="mt-4 text-[13px] font-medium text-coal">Choose how to pay</p>
 
         <div className="mt-5 space-y-3">
           {methods.razorpay && (

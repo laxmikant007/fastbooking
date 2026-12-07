@@ -40,7 +40,9 @@ export default function ProfilePage() {
         <h1 className="font-serif text-[30px] tracking-tight text-coal">My profile</h1>
 
         <div className="mt-6 flex items-center gap-4">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-brand/10 text-[20px] font-semibold text-brand">{initials}</span>
+          {user.avatarUrl
+            ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={user.avatarUrl} alt={name} referrerPolicy="no-referrer" className="h-16 w-16 rounded-full object-cover" />
+            : <span className="grid h-16 w-16 place-items-center rounded-full bg-brand/10 text-[20px] font-semibold text-brand">{initials}</span>}
           <div>
             <div className="text-[18px] font-semibold text-coal">{name || "Guest"}</div>
             <div className="text-[13px] capitalize text-ash">{(q.data?.role ?? user.role ?? "customer").toLowerCase().replace("_", " ")}</div>
