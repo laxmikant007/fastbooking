@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { MapPin, Users, CheckCircle2, Compass } from "lucide-react";
+import { MapPin, Users, CheckCircle2, Compass, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { inr } from "@/lib/hotels";
@@ -17,7 +17,7 @@ interface Booking {
 }
 type Tab = "upcoming" | "completed" | "cancelled";
 const ref = (id: string) => `FB-${id.slice(-6).toUpperCase()}`;
-const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function BookingsInner() {
   const { user, loading } = useAuth();
@@ -105,11 +105,13 @@ function BookingCard({ b, onCancel }: { b: Booking; onCancel?: () => void }) {
           </div>
           <StatusPill status={b.status} />
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] text-coal/80 sm:grid-cols-3">
-          <div><span className="text-ash">Check-in</span><br />{fmtDate(b.start)}</div>
-          <div><span className="text-ash">Check-out</span><br />{fmtDate(b.end)}</div>
-          <div><span className="text-ash">{n} night{n > 1 ? "s" : ""}</span><br />{b.services.map((s) => s.name).join(", ") || "Room"}</div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-mist/60 px-3 py-2 text-[13px]">
+          <span className="font-semibold text-coal">{fmtDate(b.start)}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-ash" />
+          <span className="font-semibold text-coal">{fmtDate(b.end)}</span>
+          <span className="text-ash">· {n} night{n > 1 ? "s" : ""}</span>
         </div>
+        <div className="mt-1 text-[12.5px] text-ash">{b.services.map((s) => s.name).join(", ") || "Room"}</div>
         <div className="mt-auto flex items-center justify-between pt-3">
           <div className="text-[12.5px] text-ash">Ref {ref(b._id)} · <Users className="inline h-3.5 w-3.5" /> {b.guests ?? 1} · <span className="font-semibold text-coal">{inr(b.totalPrice)}</span></div>
           {onCancel && <button onClick={onCancel} className="text-[13px] font-medium text-red-600 hover:underline">Cancel</button>}
