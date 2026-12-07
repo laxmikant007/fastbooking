@@ -59,6 +59,7 @@ services:
       # NOWPayments crypto gateway (sandbox). API URL + public base are not secret; key + IPN secret injected from GitHub secrets.
       NOWPAYMENTS_API_URL: "https://api-sandbox.nowpayments.io/v1"
       API_PUBLIC_URL: "https://fastbooking-api.laxmikant.space"
+      USD_INR_RATE: "88"
       NOWPAYMENTS_API_KEY: "${NOWPAYMENTS_API_KEY:-}"
       NOWPAYMENTS_IPN_SECRET: "${NOWPAYMENTS_IPN_SECRET:-}"
     ports: ["127.0.0.1:5000:5000"] # loopback only — Cloudflare Tunnel reaches it over the docker network

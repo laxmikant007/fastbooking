@@ -20,6 +20,8 @@ export const env = {
   nowpaymentsApiKey: process.env.NOWPAYMENTS_API_KEY ?? "",
   nowpaymentsIpnSecret: process.env.NOWPAYMENTS_IPN_SECRET ?? "",
   nowpaymentsApiUrl: (process.env.NOWPAYMENTS_API_URL ?? "https://api.nowpayments.io/v1").replace(/\/+$/, ""),
+  // Crypto invoices are priced in USD (NOWPayments estimates USD pairs far more reliably than INR).
+  usdInrRate: Number(process.env.USD_INR_RATE ?? 88),
   apiPublicUrl: (process.env.API_PUBLIC_URL ?? "https://fastbooking-api.laxmikant.space").replace(/\/+$/, ""),
   publicWebUrl: process.env.PUBLIC_WEB_URL ?? "http://localhost:3000",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",

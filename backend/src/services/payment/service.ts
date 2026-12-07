@@ -96,11 +96,12 @@ export async function createCheckoutForGroup(args: { groupId: string; successUrl
 export async function createCryptoInvoiceForGroup(args: { groupId: string; successUrl: string; cancelUrl: string; customerId?: string; currency?: string }) {
   const reservations = await ReservationModel.find({ groupId: args.groupId, expiresAt: { $gt: new Date() } }).lean();
   if (!reservations.length) throw ApiError.conflict("Reservation expired");
-  const amount = reservations.reduce((s, r) => s + (r.totalPrice ?? 0), 0);
-  const currency = args.currency ?? "INR";
+  const amount = reservations.reduce((s, r) => s + (r.totalPrice ?? 0), 0); // INR — the booking total
+  // Price the crypto invoice in USD (sandbox estimates USD reliably; INR often 400s). Booking records stay INR.
+  const usdAmount = Math.max(1, Math.round((amount / env.usdInrRate) * 100) / 100);
 
   const invoice = await createNowpaymentsInvoice({
-    orderId: args.groupId, amount, currency, label: `FastBooking stay ${args.groupId.slice(0, 8)}`,
+    orderId: args.groupId, amount: usdAmount, currency: "USD", label: `FastBooking stay ${args.groupId.slice(0, 8)} (₹${amount})`,
     ipnUrl: `${env.apiPublicUrl}/api/payment/webhook/nowpayments`,
     successUrl: args.successUrl, cancelUrl: args.cancelUrl,
   });
@@ -112,12 +113,12 @@ export async function createCryptoInvoiceForGroup(args: { groupId: string; succe
     provider: PaymentProviderName.NOWPAYMENTS,
     providerRef: invoice.ref,
     amount,
-    currency,
+    currency: "INR",
     type: PaymentType.FULL,
     status: PaymentStatus.CREATED,
   });
 
-  return { url: invoice.url, amount, currency };
+  return { url: invoice.url, amount, currency: "INR" };
 }
 
 /**
