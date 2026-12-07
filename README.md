@@ -13,17 +13,21 @@ fit); the demo data and copy present it as hotels.
 > CI/CD: every push to `main` runs the test suite then auto-deploys the backend (GitHub Actions → hermes-1).
 
 Built for the Rockfort IT Round-1 assignment. **Backend:** Node.js + Express + TypeScript + MongoDB +
-Redis + Socket.IO. **Frontend:** Next.js 14 + TypeScript. **Payments:** Stripe + Razorpay (test mode).
-**Auth:** email/password + **Google sign-in** (ID-token verification). **Email:** Resend booking receipts.
+Redis + Socket.IO. **Frontend:** Next.js 14 + TypeScript. **Payments:** Stripe + Razorpay + **NOWPayments
+crypto** (test/sandbox). **Auth:** email/password + **Google sign-in** (ID-token verification).
+**Email:** Resend booking receipts.
 
 ### Highlights
 - **6-role RBAC** with full tenant + branch isolation; role-based sidebar (Receptionist/Service Provider
   see fewer areas than Owner/Super Admin).
-- **Register-first booking** → hosted **Stripe Checkout** → webhook confirms server-side → **confirmation
-  email** to the guest.
+- **Register-first booking** → guest picks **how to pay** → **Razorpay / Card (Stripe) / Crypto
+  (NOWPayments, BTC·ETH·USDT)** → webhook confirms server-side → **confirmation email** to the guest.
+- **Three payment gateways** behind one `PaymentProvider` interface — each server-verified and
+  **idempotent**; a booking is confirmed only after a signature-verified webhook/IPN.
 - **Availability engine** + **3-layer booking concurrency** (Redis locks → transactional re-check +
-  unique indexes → reservation TTL) so exactly one of N racing bookings wins.
-- Real-time dashboards (Socket.IO) with sparkline KPIs, trend charts, and upcoming bookings by guest name.
+  unique indexes → reservation TTL) so exactly one of N racing bookings wins (no overbooking, test-proven).
+- Real-time admin dashboards (Socket.IO) with sparkline KPIs, trend charts, an occupancy calendar, and
+  one-tap booking details (receipt, payment method/amount, confirmation-email status).
 
 ---
 
@@ -67,19 +71,45 @@ Per-hotel staff also exist for `avenue` and `mirage` (same prefixes). Guests boo
 
 ## Architecture overview
 
-```
-frontend (Next.js 14)  ──HTTP + WebSocket──▶  backend (Express + TS)
-  public portal                                 ├─ auth / RBAC / tenant isolation (every query scoped)
-  admin dashboard + calendar                    ├─ availability engine (pure interval math)
-  customer portal                               ├─ booking engine (3-layer concurrency)
-                                                ├─ payments (Stripe | Razorpay, webhook idempotency)
-                                                ├─ Socket.IO (live dashboards)
-                                                └─ node-schedule jobs (sweeper, reminders, expiry)
-                         MongoDB (Mongoose)  ◀──┘   Redis (locks)
+```mermaid
+flowchart LR
+  subgraph Client
+    FE["<b>Frontend — Next.js 14</b> (static export)<br/>Cloudflare Pages<br/>guest portal · admin dashboard · calendar"]
+  end
+
+  CF["Cloudflare Tunnel<br/>(no open ports)"]
+
+  subgraph Server["Oracle Cloud server — Docker"]
+    API["<b>Backend — Express + TypeScript</b><br/>auth · 6-role RBAC · tenant isolation<br/>availability + booking engine (3-layer concurrency)<br/>payments · Socket.IO · cron jobs"]
+    DB[("MongoDB<br/>replica set")]
+    RD[("Redis<br/>locks")]
+  end
+
+  subgraph PAY["Payment gateways — server-verified, idempotent"]
+    ST["Stripe Checkout"]
+    RZ["Razorpay"]
+    NP["NOWPayments<br/>(crypto · BTC/ETH/USDT)"]
+  end
+
+  GA["Google Identity<br/>OAuth ID-token"]
+  RS["Resend<br/>receipt emails"]
+
+  FE -- "HTTPS + WebSocket" --> CF --> API
+  API <--> DB
+  API <--> RD
+  FE -. "ID token" .-> GA -. verify .-> API
+  API -- "create checkout / invoice" --> ST & RZ & NP
+  ST & RZ & NP -- "webhook / IPN (signature-verified)" --> API
+  API -- "confirmation" --> RS
 ```
 
-Each backend feature is a module (`routes → controller → service → validator`), following the
-`rightMove` convention. Full detail + diagrams in [`docs/architecture.md`](docs/architecture.md).
+**Request flow:** the static frontend (Cloudflare Pages) calls the backend through a **Cloudflare Tunnel**
+(the Oracle Cloud box has no open ports). The backend scopes every query by tenant, runs the availability
++ booking engine on MongoDB with Redis locks, and confirms a booking **only** after a signature-verified
+webhook/IPN from the chosen gateway — then emails the receipt via Resend. Every push to `main` runs the
+test suite and auto-deploys (GitHub Actions). Each backend feature is a module
+(`routes → controller → service → validator`), following the `rightMove` convention. Full detail in
+[`docs/architecture.md`](docs/architecture.md).
 
 ### The hard parts (where correctness matters)
 
@@ -90,8 +120,11 @@ Each backend feature is a module (`routes → controller → service → validat
   appointment. Multi-service bookings acquire **all** locks or roll back.
 - **Availability** is computed from business rules — branch hours − staff off-hours/breaks/leave −
   existing bookings (across **all** the employee's branches) − busy resources — never hardcoded slots.
-- **Payment integrity:** bookings are confirmed **only** from a signature-verified webhook, never the
-  frontend response; a unique `(provider, eventId)` insert makes duplicate webhooks a no-op.
+- **Payment integrity across 3 gateways:** Stripe, Razorpay and **NOWPayments (crypto)** sit behind one
+  `PaymentProvider` interface. A booking is confirmed **only** from a signature-verified webhook/IPN
+  (Stripe signature, Razorpay HMAC, NOWPayments HMAC-SHA512 over sorted JSON) — never the frontend
+  response; a unique `(provider, eventId)` insert makes duplicate callbacks a no-op. Secrets are injected
+  at deploy from GitHub Actions secrets, never committed.
 - **Tenant isolation:** every query is forced through a scoped filter from the JWT; branch-scoped roles
   are restricted to their `allowedBranchIds`. Covered by automated tests.
 
@@ -127,10 +160,13 @@ The assignment rewards **"partial but working and well-explained over complete b
 - **Full tenant + branch isolation** enforced centrally and tested.
 - **MongoDB transactions** (hence the replica set) for atomic multi-item holds and confirm.
 
-**Lean but working:** Razorpay (behind the same `PaymentProvider` interface as Stripe; Stripe is the
-deep-demoed path), the interactive calendar (**click-to-reschedule** as the drag-drop MVP — the backend
-still re-validates and rejects clashes with 409), customer portal, packages/memberships, waitlist, audit
-log, reports + CSV.
+**Three payment gateways, one interface:** Stripe (hosted Checkout), **Razorpay** (UPI/cards, HMAC-verified)
+and **NOWPayments** (crypto — hosted invoice, HMAC-SHA512 IPN) all implement the same `PaymentProvider`
+contract, so the guest simply picks one at checkout and the confirm/idempotency path is identical. Crypto
+invoices are priced in USD (NOWPayments sandbox estimates USD more reliably than INR); the booking stays INR.
+
+**Lean but working:** the occupancy calendar + one-tap booking details (receipt, payment, confirmation
+email), customer portal, packages/memberships, waitlist, audit log, reports + CSV.
 
 **Skipped (documented, not attempted-and-broken):** recurring/group bookings, dynamic pricing, employee
 commissions, Google Calendar sync, QR check-in, PWA, advanced analytics. Email/SMS are integrated via
