@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Eye } from "lucide-react";
 import { api } from "@/lib/api";
 import { Card, StatusPill, Button, Select } from "@/components/ui";
+import { BookingDetailsModal } from "@/components/admin/BookingDetailsModal";
 
 interface Appt { _id: string; start: string; end: string; status: string; totalPrice: number; amountPaid: number }
 interface Page { data: Appt[]; total: number; page: number; pageSize: number }
@@ -12,6 +14,7 @@ const STATUSES = ["", "CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW", "PENDING
 export default function AppointmentsPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
   const { data, refetch } = useQuery({ queryKey: ["appts", page, status], queryFn: () => api.get<Page>(`/appointments?page=${page}&pageSize=15${status ? `&status=${status}` : ""}`) });
 
   async function cancel(id: string) {
@@ -41,7 +44,12 @@ export default function AppointmentsPage() {
                   <td><StatusPill status={a.status} /></td>
                   <td>₹{a.totalPrice}</td>
                   <td>₹{a.amountPaid}</td>
-                  <td className="text-right">{a.status !== "CANCELLED" && <button onClick={() => cancel(a._id)} className="text-xs text-red-600 hover:underline">Cancel</button>}</td>
+                  <td className="text-right">
+                    <span className="inline-flex items-center gap-3">
+                      <button onClick={() => setSelected(a._id)} title="View details" className="text-ash transition hover:text-brand"><Eye className="h-4 w-4" /></button>
+                      {a.status !== "CANCELLED" && <button onClick={() => cancel(a._id)} className="text-xs text-red-600 hover:underline">Cancel</button>}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -56,6 +64,7 @@ export default function AppointmentsPage() {
           </div>
         </div>
       </Card>
+      {selected && <BookingDetailsModal apptId={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }

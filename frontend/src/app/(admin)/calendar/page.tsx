@@ -1,8 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Eye } from "lucide-react";
 import { api } from "@/lib/api";
 import { Card, Button, StatusPill } from "@/components/ui";
+import { BookingDetailsModal } from "@/components/admin/BookingDetailsModal";
 
 interface CalAppt {
   _id: string; start: string; end: string; status: string; totalPrice: number;
@@ -20,6 +22,7 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 export default function CalendarPage() {
   const [anchor, setAnchor] = useState(() => startOfWeek(new Date()));
+  const [selected, setSelected] = useState<string | null>(null);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = new Date(anchor); d.setDate(d.getDate() + i); return d; }), [anchor]);
   const weekEnd = useMemo(() => { const d = new Date(anchor); d.setDate(d.getDate() + 7); return d; }, [anchor]);
 
@@ -57,7 +60,10 @@ export default function CalendarPage() {
                   const checkIn = a.start.slice(0, 10) === ymd(d);
                   return (
                     <div key={a._id} className="rounded-lg border border-hair bg-mist/60 px-2 py-1.5 text-[11.5px]">
-                      <div className="truncate font-medium text-coal">{a.guest || "Guest"}</div>
+                      <div className="flex items-start justify-between gap-1">
+                        <div className="truncate font-medium text-coal">{a.guest || "Guest"}</div>
+                        <button onClick={() => setSelected(a._id)} title="View details" className="shrink-0 rounded p-0.5 text-ash transition hover:bg-brand/10 hover:text-brand"><Eye className="h-3.5 w-3.5" /></button>
+                      </div>
                       {a.room && <div className="truncate text-[10.5px] text-ash">{a.room}</div>}
                       <div className="mt-1 flex flex-wrap items-center gap-1">
                         {checkIn && <span className="rounded bg-emerald-50 px-1 text-[9.5px] font-medium text-emerald-700">Check-in</span>}
@@ -72,7 +78,8 @@ export default function CalendarPage() {
           );
         })}
       </div>
-      <p className="mt-4 text-xs text-ash">Each stay shows on every night it occupies — green = check-in day, amber = check-out day.</p>
+      <p className="mt-4 text-xs text-ash">Each stay shows on every night it occupies — green = check-in day. Tap the eye icon for full details.</p>
+      {selected && <BookingDetailsModal apptId={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }
