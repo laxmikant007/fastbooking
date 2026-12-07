@@ -4,8 +4,8 @@
 
 A multi-tenant booking SaaS built for the Rockfort IT Round-1 assignment, configured as a **hotel
 booking platform**. Guests search a hotel, pick a property, room and check-in time, register or sign in
-(email or Google), pay with Stripe, and get an email receipt. Staff manage everything from a role-aware
-admin dashboard in real time.
+(email or Google), pay with **Stripe, Razorpay or crypto (NOWPayments)**, and get an email receipt.
+Staff manage everything from a role-aware admin dashboard in real time.
 
 ## Highlights
 
@@ -13,8 +13,10 @@ admin dashboard in real time.
   returned to complete the booking, which is recorded under their account.
 - **Google sign-in** — Google Identity Services on the client; the backend verifies the ID token with
   `google-auth-library` (no client secret needed) and issues a FastBooking JWT.
-- **Stripe payments** — hosted Checkout; the booking is confirmed **only** by the verified webhook
-  (idempotent). On success the guest is emailed a **confirmation + receipt** via Resend.
+- **Three payment gateways, one interface** — Stripe (hosted Checkout), Razorpay (UPI/cards) and
+  **NOWPayments crypto** (BTC/ETH/USDT, invoice priced in USD) all sit behind one `PaymentProvider`
+  contract. A booking is confirmed **only** by the signature-verified webhook/IPN (idempotent); on
+  success the guest is emailed a **confirmation + receipt** via Resend.
 - **6-role RBAC** (Super Admin, Hotel Owner, Branch Manager, Receptionist, Service Provider, Customer)
   with full tenant + branch isolation and a **role-based sidebar** — Receptionists and Service Providers
   see fewer areas than Owners/Admins.
@@ -27,7 +29,7 @@ admin dashboard in real time.
 ## Tech stack
 
 - **Backend:** Node.js, Express, TypeScript, MongoDB (replica set, transactions), Redis, Socket.IO,
-  Stripe + Razorpay, Resend. Jest + supertest + mongodb-memory-server (45 tests).
+  Stripe + Razorpay + NOWPayments, Resend. Jest + supertest + mongodb-memory-server (53 tests).
 - **Frontend:** Next.js 14 (App Router, static export), TypeScript, Tailwind CSS, TanStack Query.
 - **Infra:** Docker on hermes-1 behind a Cloudflare Tunnel; frontend on Cloudflare Pages. CI/CD via
   GitHub Actions (test → deploy on every push to `main`).
